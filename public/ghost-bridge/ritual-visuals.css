@@ -1,0 +1,24 @@
+.has-ritual-plate{position:relative;overflow:hidden;isolation:isolate}
+.ritual-stage{position:relative;isolation:isolate;aspect-ratio:5/1;overflow:hidden;margin:.55rem 0 .7rem;border:1px solid #7a514969;border-radius:4px;background:linear-gradient(160deg,#1e140e,#432824 50%,#1c1213)}
+.has-ritual-plate .ritual-stage{position:absolute;inset:12% 7% 16%;width:auto;height:auto;aspect-ratio:auto;margin:0;border:0;background:none;pointer-events:none}
+.ritual-stage i{position:absolute;display:block;pointer-events:none}
+.ritual-stage::after{content:attr(data-caption);position:absolute;right:.5rem;bottom:.4rem;color:#f2ca9d;font:500 10px/1.1 serif;letter-spacing:.24em;opacity:.85;text-shadow:0 1px 6px #000}
+.ritual-a,.ritual-b{transform-origin:center;will-change:transform,opacity}
+.ritual-cabinet .ritual-a,.ritual-cabinet .ritual-b{top:24%;bottom:14%;width:32%;border:1px solid #82392f;border-radius:2px;box-shadow:0 0 0 2px #1e1010,0 0 16px #090405a0,inset 0 0 15px #200708;background:repeating-linear-gradient(90deg,#331613ba 0,#441d17b5 4px,#4e221abf 17px)}
+.ritual-cabinet .ritual-a{left:18%;transform-origin:left center}.ritual-cabinet .ritual-b{right:18%;transform-origin:right center}
+.ritual-cabinet .ritual-a::before,.ritual-cabinet .ritual-b::before{content:"";position:absolute;inset:12%;border:1px solid #a35d44a0;box-shadow:0 0 0 3px #431c19a0}
+.ritual-cabinet .ritual-mechanism,.ritual-lock .ritual-mechanism{left:50%;top:56%;width:clamp(18px,9%,44px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 20% 22%,#c8a770,#614132 55%,#1d1011 90%);border:1px solid #b6915a;box-shadow:0 2px 9px #090404,inset 0 0 0 3px #a4735040}
+.ritual-mechanism::after{content:"";position:absolute;inset:31% 43% 29%;background:#1b100c;border:1px solid #594033;border-radius:45% 45% 10% 10%}
+.ritual-lock .ritual-a,.ritual-lock .ritual-b{left:29%;right:29%;height:3px;background:linear-gradient(90deg,transparent,#c19e6770,transparent)}
+.ritual-lock .ritual-a{top:42%}.ritual-lock .ritual-b{top:69%}
+.ritual-thread .ritual-a,.ritual-thread .ritual-b{left:16%;right:16%;top:54%;height:2px;background:linear-gradient(90deg,transparent,#9c3f36bd,#f89c77a0,#9c3f36bd,transparent);filter:drop-shadow(0 1px 2px #2b0104)}
+.ritual-thread .ritual-a{transform:rotate(10deg)}.ritual-thread .ritual-b{transform:rotate(-11deg)}
+.ritual-tablets .ritual-a,.ritual-tablets .ritual-b{top:59%;height:1px;background:#e5b58299;left:17%;right:17%}
+.ritual-light{left:18%;right:18%;top:29%;bottom:15%;opacity:0;background:radial-gradient(ellipse at 50% 58%,#e1985966,transparent 62%);mix-blend-mode:screen}
+.ritual-stage.unseal .ritual-light{animation:ritual-glow .66s both}.ritual-stage.unseal .ritual-mechanism{animation:ritual-click .58s both}
+.ritual-cabinet.unseal .ritual-a{animation:cabinet-l .60s cubic-bezier(.3,.05,.2,1) both}.ritual-cabinet.unseal .ritual-b{animation:cabinet-r .60s cubic-bezier(.3,.05,.2,1) both}.ritual-thread.unseal .ritual-a,.ritual-thread.unseal .ritual-b{animation:paper-thread-release .55s both}
+@keyframes cabinet-l{0%,14%{transform:perspective(420px) rotateY(0)}100%{transform:perspective(420px) translateX(-11%) rotateY(-76deg);opacity:.51}}@keyframes cabinet-r{0%,14%{transform:perspective(420px) rotateY(0)}100%{transform:perspective(420px) translateX(11%) rotateY(76deg);opacity:.51}}@keyframes ritual-click{0%{transform:rotate(0)}38%{transform:rotate(-28deg)}100%{transform:rotate(25deg) translateY(24%);opacity:.15}}@keyframes ritual-glow{10%{opacity:0}53%{opacity:.92}100%{opacity:.36}}@keyframes paper-thread-release{to{transform:scaleX(.62) translateY(24px);opacity:0}}
+.tactile-wheels .answers .pick{min-height:42px;border-color:#a17d51;background:linear-gradient(180deg,#1f130e,#5e3926 30%,#82503b 45%,#2b1915 73%,#140d0b);box-shadow:inset 0 2px 0 #b1885366,0 2px 6px #000a;text-shadow:0 1px 3px #080300;transition:transform .12s,filter .15s}.tactile-wheels .answers .pick:active{transform:translateY(2px) scaleY(.96);filter:brightness(1.25)}
+.wandering-effigy{position:absolute;z-index:2;width:auto;max-height:41%;pointer-events:none;user-select:none;filter:saturate(.68) brightness(.72) drop-shadow(0 5px 4px #070a09a0);mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){.ritual-stage.unseal *, .ritual-stage.unseal{animation-duration:1ms!important}.tactile-wheels .answers .pick{transition:none}}
+.ritual-stage.settled .ritual-light{opacity:.36}.ritual-stage.settled .ritual-mechanism{opacity:.15}.ritual-cabinet.settled .ritual-a{transform:perspective(420px) translateX(-11%) rotateY(-76deg);opacity:.51}.ritual-cabinet.settled .ritual-b{transform:perspective(420px) translateX(11%) rotateY(76deg);opacity:.51}.ritual-thread.settled .ritual-a,.ritual-thread.settled .ritual-b{opacity:0}

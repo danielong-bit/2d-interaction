@@ -35,7 +35,7 @@
   const nodes = [
     {id:'school',title:'西街 · 古镇学校',art:'school.webp',
       desc:'旗绳在铁杆上敲一下便停。砖廊一直亮着，只有尽头的北门不照人影。',
-      exits:[x('s','street','回十字路口'),x('d','school_class','去旧教室'),x('a','school_archive','值夜档案房'),
+      exits:[x('s','street_north','回北街'),x('d','school_class','去旧教室'),x('a','school_archive','值夜档案房'),
         x('w','house','沿北墙去老宅外')],
       actions:[
         read('school_bell','听生锈的铃','铃舌已经不在了。响的是走廊里有人敲空课桌；每敲一次，排队的影子就少一个。'),
@@ -100,7 +100,7 @@
       ]),
 
     {id:'bridge',title:'东石拱桥 · 鬼桥',art:'pano-bridge.webp',desc:'左是回镇的灯，右是沿河纸铺，向前是义庄。桥身的木缝往下望，河水与脚步各流向一边。',
-      exits:[x('w','grave','走到东岸乱葬岗'),x('a','street','向近岸回十字路口'),x('d','shop','沿水走到纸扎铺')],
+      exits:[x('w','grave','走到东岸乱葬岗'),x('a','street','向近岸回十字路口'),x('d','shop_gate','沿水走到纸扎铺门口')],
       actions:[
         read('bridge_invite','捡起桥栏迎亲帖','夹巷有一张没写完的名册，林家有一块不肯换主人的牌位。两处印泥都湿。纸面写着「替我往前走」，落款被一缕红绳勒住了。'),
         talk('bridge_bride','与红衣新娘说话','bride',
@@ -134,7 +134,7 @@
 
     {id:'temple',title:'北坡 · 密宗古刹山门',art:'temple.webp',
       desc:'石阶顺山背盘上来，雨把山门漆沁成黑红。规整的香炉立在院里，风吹开门，只露半座高坛。',
-      exits:[x('s','street','下山回十字路口'),x('w','temple_censer','进香炉内院',[F('seal_1')],'第一道封未破，院门里面只有雾。'),
+      exits:[x('s','street_north','下山回北街'),x('w','temple_censer','进香炉内院',[F('seal_1')],'第一道封未破，院门里面只有雾。'),
         x('d','temple_side','沿廊到偏殿'),x('a','hall','去大雄宝殿',[I('item_buddha_key')],'正殿锁住了，需后院的佛钥。')],
       actions:[mountainMem,
         read('gilded_stage0','隔着山门看古佛','金佛的影在门隙里合十。你偏过头，它还是正对着你；柱脚灰白，没留下任何跪过的人。'),
@@ -193,11 +193,12 @@
             option('引用你在镇里曾答应过人家的那句话','它听你一一说完那些未完的事，把门推开一指宽。「原来他们想回来，不是想我把他们留下。」',{flags:['debate_2','debate_promise'],trust:1,yang:9},['trust:3'],'debate_second'),
             {...option('许愿：我不想再承受现实的痛苦','门外立刻亮成白昼。你手上的灯不用再点了。',{flags:['final_stay']},undefined,undefined,'stay')}
           ],[F('debate_1')],'hall.webp'),
+        read('hall_cup_memory','靠近佛龛，轻叩空茶盏','你把杯子转向灯。智净的批注里没有这道裂线；它是两只杯口碰出来的。你摊开手记，忽然能从那道多写的一横认出「友」。你试着叫它一声，不用替它答应什么。',{flags:['debate_cup_memory'],notice:'回响没有退去。现在可以继续谈。'},[F('debate_2'),'memories:6',I('item_monk_sutra'),I('item_monk_confession'),I('item_monk_map')],'close-late.webp'),
         {id:'debate_three',label:'第三仪 · 问三：谁能证明人间值得？',kind:'ending',
           text:'佛龛底忽然空了。一只茶盏晃晃悠悠被推出来。「他说要度众生。我为什么不能选一种大家都不疼的活法？」',
           art:'hall.webp',need:[F('debate_2')],
           choices:[
-            option('用经义与人间烟火破执，还它本名','你摊开收进手记的凭证，没有替任何人作主，只叫它一件件认回去。',{flags:['seal_3','final_break']},[[F('debate_heard'),F('debate_name'),F('debate_promise'),'memories:8']],undefined,'break'),
+            option('用经义与人间烟火破执，还它本名','你摊开收进手记的凭证，没有替任何人作主，只叫它一件件认回去。',{flags:['seal_3','final_break']},[[F('debate_heard'),F('debate_name'),F('debate_promise'),F('debate_cup_memory'),'memories:8']],undefined,'break'),
             option('点灯焚毁佛腹核心，趁旧门敞开逃生','你知道火能烧掉借来的金壳。但那句话，可能会有下一个人替你说完。',{flags:['seal_3','final_burn']},undefined,undefined,'burn'),
             option('放下油灯，在这里许一个愿','你给自己找了一个不用回到明天的归处。黑猫往后退了一步，灯却还是灭了。',{flags:['final_stay']},undefined,undefined,'stay')
           ]}

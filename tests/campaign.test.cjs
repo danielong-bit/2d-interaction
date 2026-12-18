@@ -196,3 +196,30 @@ test('portrait and landscape panorama hotspot y matches the actual source strip 
     assert.ok(Math.abs(((.54*image.naturalHeight-row[2])/row[4])*h-target.y)<2);
   }
 });
+
+test('paper-shop re-entry counts persist without replaying the cabinet reward',()=>{
+  const b=storage();
+  let g=createSession(b);
+  walk(g,'shop_gate');const first=g.state.visits.shop_gate;
+  walk(g,'shop');walk(g,'shop_gate');assert.equal(g.state.visits.shop_gate,first+1);
+  g=createSession(b);assert.equal(g.state.visits.shop_gate,first+1);
+  walk(g,'shop_counter');const before=g.state.items.item_copper||0;
+  assert.equal(g.interact('shop_counter_drawer').dialog.completed,true);
+  assert.equal(g.interact('shop_counter_drawer').dialog.replay,true);
+  assert.equal(g.state.items.item_copper,before+1);
+});
+
+test('six memories plus evidence can recover the true ending without prior favorable answers',()=>{
+  const state=(n)=>({room:'hall',act:5,yang:72,sanity:67,flags:{debate_1:true,debate_2:true},
+   items:{item_monk_sutra:1,item_monk_confession:1,item_monk_map:1},
+   memories:Object.fromEntries(Array.from({length:n},(_,i)=>['memo'+i,{title:'旧事',text:'字迹'}]))});
+  const short=createSession(storage(JSON.stringify(state(5))));
+  assert.equal(short.interact('hall_cup_memory').ok,false);
+  for(const n of [6,7]){
+   const g=createSession(storage(JSON.stringify(state(n))));
+   assert.equal(g.choose('debate_three',0).ok,false);
+   assert.equal(g.interact('hall_cup_memory').ok,true);
+   assert.equal(g.choose('debate_three',0).ok,true);
+   assert.equal(g.state.ending,'true');
+  }
+});

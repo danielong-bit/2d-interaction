@@ -13,10 +13,9 @@ test('early surface locations admit unrestricted movement and hide only depth br
  while(n!==unlocked.size){n=unlocked.size;
   for(const id of unlocked)for(const e of byId[id]?.exits||[]){
    if(!e.need&&byId[e.to])unlocked.add(e.to);
-   if(!e.need&&e.to==='bridge')unlocked.add('shop'); // independently authored free bridge exit
   }
  }
- for(const b of ['gate','street','alley','doctor','shop','lin','pier','pier_booth'])assert.ok(unlocked.has(b),b);
+ for(const b of ['gate','street','street_north','alley','doctor','shop_gate','shop','shop_counter','shop_aisle','lin','pier','pier_booth'])assert.ok(unlocked.has(b),b);
  for(const b of ['lin_hall','lin_altar','shop_work','shop_loft','shop_shrine'])assert.ok(!unlocked.has(b),b);
 });
 test('sequence codes are unique and each accepted component has a distinct visible control',()=>{
@@ -47,4 +46,35 @@ test('at least six early warmth clues are individually inspectable and have dist
  assert.equal(warmth.length,6);
  assert.equal(new Set(warmth).size,6);
  assert.ok(items.item_oil_lamp&&items.item_needle&&items.item_cracked_tablet);
+});
+
+test('the main street maps WASD to four physical destinations and reaches paper shop through its gate',()=>{
+ const exits=room=>Object.fromEntries(byId[room].exits.map(e=>[e.key,e.to]));
+ assert.deepEqual(exits('street'),{w:'street_north',a:'shop_gate',d:'bridge',s:'gate'});
+ assert.equal(exits('shop_gate').w,'shop');
+ assert.equal(exits('shop').s,'shop_gate');
+ assert.equal(exits('shop').w,'shop_work');
+ assert.equal(exits('shop').a,'shop_counter');
+ assert.equal(exits('shop').d,'shop_aisle');
+ assert.equal(exits('shop_work').a,'shop_loft');
+ assert.equal(exits('shop_work').w,'shop_shrine');
+ assert.equal(exits('street_north').a,'school');
+ assert.equal(exits('street_north').w,'temple');
+ assert.equal(byId.shop_gate.flat,undefined);
+ assert.equal(byId.street_north.flat,undefined);
+ for(const id of ['street','street_north','shop_gate','shop','shop_counter','shop_aisle','shop_work','shop_loft','shop_shrine']){
+  for(const pin of byId[id].exits.concat(byId[id].actions)){
+   assert.ok(Number.isFinite(pin.u)&&pin.u>=0&&pin.u<1,id+' horizontal anchor');
+   assert.ok(Number.isFinite(pin.v)&&pin.v>=0&&pin.v<=1,id+' vertical anchor');
+  }
+ }
+});
+test('touching the shrine cabinet does not change the scene and retains the same item awards',()=>{
+ assert.equal(actions.shop_drawer.kind,'use');
+ assert.equal(actions.shop_drawer.ritual,'cabinet');
+ assert.ok(actions.shop_drawer.effect.give.includes('item_rusty_iron_key'));
+ assert.ok(actions.shop_drawer.effect.give.includes('item_cinnabar_talisman'));
+ assert.ok(!actions.shop_drawer.to);
+ assert.equal(byId.shop_gate.apparition.points.length,3);
+ assert.ok(byId.shop.apparition.points.length>=2);
 });

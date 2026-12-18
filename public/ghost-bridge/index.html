@@ -8,20 +8,26 @@
 <title>明灯传·极乐之梦</title>
 <link rel="icon" href="./art/lantern.svg">
 <link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./scene.css">
+<link rel="stylesheet" href="./overlay.css">
+<link rel="stylesheet" href="./ritual-visuals.css">
 <script defer src="./panorama.js"></script>
 <script defer src="./game-nav.js"></script>
 <script defer src="./game-boot.js"></script>
 <script defer src="./acts/early.js"></script>
 <script defer src="./acts/late.js"></script>
 <script defer src="./game-core.js"></script>
+<script defer src="./overlay.js"></script>
+<script defer src="./ritual-visuals.js"></script>
 <script defer src="./game-ui.js"></script>
 </head>
 <body>
 <main id="game" class="game" aria-label="明灯传·极乐之梦">
- <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野">
+ <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野，或按 WASD 直接走向同键标记的出口">
   <img id="sceneArt" class="still" alt="" decoding="async" draggable="false">
   <canvas id="panorama" class="pano" aria-hidden="true" hidden></canvas>
   <div class="air" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
+  <div class="step-veil" aria-hidden="true"></div>
   <div id="markers" class="markers" aria-label="场景里的可用行动"></div>
  </section>
  <header class="mast">
@@ -34,13 +40,20 @@
    <button id="sound" type="button" title="环境音" aria-label="打开环境音" aria-pressed="false"><i aria-hidden="true">♬</i><span class="sound-name">声音</span></button>
   </nav>
  </header>
+ <div id="immersiveHud" class="immersive-hud" aria-label="随身工具"></div>
  <div class="location" aria-live="polite"><span id="actName">序 · 夜行</span><h1 id="placeName">灵佛镇</h1><p id="placeDesc"></p><div id="stats" class="stats"></div></div>
- <div id="turn" class="turn" aria-label="转动视野"><button type="button" id="lookLeft" aria-label="向左看">‹</button><button type="button" id="lookCenter" class="heading" aria-label="重置视角">360°</button><button type="button" id="lookRight" aria-label="向右看">›</button></div>
  <footer class="deck">
-  <div class="signals"><span id="status" role="status">雨沿着石板淌下。</span><span id="lookHint" class="hint"></span></div>
-  <div id="hotspotActions" class="strip inspect-strip" aria-label="调查与交谈"></div>
-  <div id="routeActions" class="strip route-strip" aria-label="移动路线"></div>
-  <div class="meta"><span id="saveStatus">正在读档</span><div><button id="cat" type="button" title="呼唤玄猫 C">唤玄猫</button><button type="button" id="help">操作说明</button></div></div>
+  <div class="signals"><span id="status" role="status">雨沿着石板淌下。</span><span id="lookHint" class="hint" hidden></span></div>
+  <details id="sceneAccess" class="scene-access">
+   <summary><span aria-hidden="true">⌁</span> 场景索引</summary>
+   <div class="scene-access-panel">
+    <p>点场景里的字签走路，点雾圈查看。也可从这里操作。</p>
+    <div id="turn" class="turn" aria-label="转动视野"><button type="button" id="lookLeft" aria-label="向左看">‹</button><button type="button" id="lookCenter" class="heading" aria-label="重置视角">360°</button><button type="button" id="lookRight" aria-label="向右看">›</button></div>
+    <div id="routeActions" class="strip route-strip" aria-label="移动路线"></div>
+    <div id="hotspotActions" class="strip inspect-strip" aria-label="调查与交谈"></div>
+    <div class="meta"><span id="saveStatus">正在读档</span><div><button id="cat" type="button" title="呼唤玄猫 C">唤玄猫</button><button type="button" id="help">操作说明</button></div></div>
+   </div>
+  </details>
  </footer>
 </main>
 <audio id="rain" loop preload="none" src="./art/rain.ogg" aria-hidden="true"></audio>

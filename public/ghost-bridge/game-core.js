@@ -15,7 +15,7 @@
     endings:Object.assign({},...chapters.map(c=>c.endings||{}))};
   function fresh(){
     return {room:'gate',act:1,yaw:data.nodes.gate?.yaw??180,vision:false,yang:86,sanity:90,hp:100,trust:0,
-      items:{item_oil_lamp:1},flags:{},memories:{},seen:{},visited:{gate:true},equipped:'item_oil_lamp',
+      items:{item_oil_lamp:1},used:{},hotbar:['item_oil_lamp',null,null,null,null],flags:{},memories:{},seen:{},visited:{gate:true},visits:{gate:1},equipped:'item_oil_lamp',
       ending:null,sound:false,lastCat:0,age:0,shownIntro:false};
   }
   function sanitize(raw){
@@ -35,6 +35,14 @@
         id.length<120&&typeof v?.title==='string'&&typeof v?.text==='string').slice(0,30).map(([id,v])=>[id,{title:v.title.slice(0,180),text:v.text.slice(0,1600)}]));
       s.items={item_oil_lamp:1,...Object.fromEntries(Object.entries(map(p.items)).filter(([id,v])=>
         owns(data.items,id)&&Number.isFinite(v)&&v>0).map(([id,v])=>[id,clamp(Math.floor(v),1,99)]))};
+      s.used=Object.fromEntries(Object.entries(map(p.used)).filter(([id,v])=>owns(data.items,id)&&Number.isFinite(v)&&v>0).map(([id,v])=>[id,clamp(Math.floor(v),1,99)]));
+      s.visits=Object.fromEntries(Object.entries(map(p.visits)).filter(([id,v])=>owns(data.nodes,id)&&Number.isFinite(v)&&v>0).map(([id,v])=>[id,clamp(Math.floor(v),1,100000)]));
+      for(const id of Object.keys(s.visited))if(owns(data.nodes,id))s.visits[id] ||= 1;
+      s.visits[s.room] ||= 1;
+      if(Array.isArray(p.hotbar)){
+        const mapped=new Set();
+        s.hotbar=Array.from({length:5},(_,i)=>{const id=p.hotbar[i];if(typeof id!=='string'||!owns(data.items,id)||mapped.has(id))return null;mapped.add(id);return id;});
+      }
       s.equipped=s.items[p.equipped]&&sacred.includes(p.equipped)?p.equipped:s.equipped;
       s.ending=endingNames.includes(p.ending)?p.ending:null;
       s.visited[s.room]=true;
@@ -42,11 +50,11 @@
     return s;
   }
   function createSession(storage){
-    let s=fresh(),timer=null,codex={memories:{},endings:{},scenes:{}};
+    let s=fresh(),timer=null,codex={memories:{},endings:{},scenes:{},people:{}};
     try{
       s=sanitize(storage?.getItem(KEY));
       const old=map(JSON.parse(storage?.getItem(PROFILE)||'{}'));
-      codex={memories:map(old.memories),endings:map(old.endings),scenes:map(old.scenes)};
+      codex={memories:map(old.memories),endings:map(old.endings),scenes:map(old.scenes),people:map(old.people)};
     }catch{}
     const room=()=>data.nodes[s.room]||data.nodes.gate;
     const save=()=>{
@@ -84,7 +92,7 @@
     }
     function effect(e,token){
       if(!e||token&&s.seen[token])return '';
-      for(const id of e.take||[]){if(s.items[id]>1)s.items[id]--;else if(id!=='item_oil_lamp')delete s.items[id]}
+      for(const id of e.take||[]){if(id==='item_oil_lamp'||!s.items[id])continue;s.used[id]=clamp((s.used[id]||0)+1,1,99);if(s.items[id]>1)s.items[id]--;else delete s.items[id];}
       for(const id of e.give||[]){if(owns(data.items,id))s.items[id]=clamp((s.items[id]||0)+1,1,99)}
       for(const id of e.flags||[])s.flags[id]=true;
       if(e.act)s.act=Math.max(s.act,clamp(e.act,1,5));
@@ -106,7 +114,7 @@
       }
       if(!owns(data.nodes,to))return response(false,'此处没有相通的路。');
       const from=s.room;
-      s.room=to;s.visited[to]=true;
+      s.room=to;s.visited[to]=true;s.visits[to]=clamp((s.visits[to]||0)+1,1,100000);
       const target=room();
       s.yaw=wrap(target.fromYaw?.[from]??target.yaw??180);
       if(s.vision)adjust(s.equipped==='item_red_umbrella'?-.4:-.8,-.35);
@@ -118,12 +126,13 @@
       const a=action(id);
       if(!a)return response(false,'这里没有可调查的东西。');
       if(!allow(a.need))return response(false,a.hint||'线索还不够。');
+      if(typeof a.portrait==='string'&&!codex.people[a.portrait]){codex.people[a.portrait]=true;save();}
       const solved=s.seen[a.id]&&(a.kind==='puzzle'||a.once);
-      if(solved)return response(true,'已记录。',{...a,completed:true,choices:undefined,puzzle:undefined});
+      if(solved)return response(true,'已记录。',{...a,completed:true,replay:true,choices:undefined,puzzle:undefined});
       if(['read','use','trade'].includes(a.kind)&&!a.choices){
         const msg=effect(a.effect,a.repeat?undefined:a.id);
         if(!a.effect){s.seen[a.id]=true;save();}
-        return response(true,msg,a.text||a.art?{...a}:undefined);
+        return response(true,msg,a.text||a.art?{...a,completed:!!a.effect&&!a.repeat}:undefined);
       }
       return response(true,'',a);
     }
@@ -175,7 +184,7 @@
         '黑猫闻了闻旧纸，脚下转向一座仍留着家人气味的老宅。',
         '它在铁门前停住，听校墙后两只空茶盏碰响。',
         '桥对岸有风。它朝白灯望去，又回头看了一眼古刹。',
-        '它不肯离开灯光。你可以先回镇上，把忘了的故事找回来。'
+        '它的铃碰响佛龛边那只空茶盏。你可以先回镇上找回遗漏的故事，再回来听那一声回响。'
       ][clamp(s.act-1,0,4)];
       save();return response(true,goal);
     }

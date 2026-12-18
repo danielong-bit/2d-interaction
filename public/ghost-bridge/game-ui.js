@@ -2,7 +2,7 @@
  'use strict';
  const eng=window.LingfoGame,pan=window.LingfoPanorama,nav=window.LingfoNav;
  const $=id=>document.getElementById(id),game=$('game'),view=$('view'),board=$('panorama'),still=$('sceneArt');
- const ctx=board.getContext('2d',{alpha:false}),dialog=$('panel'),body=$('panelBody'),rain=$('rain');
+ const ctx=board.getContext('2d',{alpha:false}),dialog=$('panel'),body=$('panelBody'),rain=$('rain'),access=$('sceneAccess');
  const sceneTitle=$('placeName'),desc=$('placeDesc'),status=$('status');
  if(!eng){status.textContent='没有读到游戏资料。请重新载入完整版本。';return}
  const $state=()=>eng.state,$room=()=>eng.room();
@@ -10,7 +10,8 @@
  const cn=['序','壹','贰','叁','肆','伍'];
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
  const imageCache=new Map(),safeFile=/^(?:\.\/)?[a-zA-Z0-9_\-/]+\.(?:webp|avif|png|jpg|jpeg|svg)$/i;
- const buttons=new Map();let markers=[],exits=[],acts=[],roomId='',cursor='',drag=null,tilt=0,flatX=0,flatY=0,frame=0,currentLook=0,roomSignature='',renderingEnding=false,focusBefore=null,fallback=false;
+ let markers=[],exits=[],acts=[],roomId='',drag=null,tilt=0,flatX=0,flatY=0,frame=0,currentLook=0,roomSignature='',renderingEnding=false,focusBefore=null,fallback=false,overlay=null;
+ let toastTimer=0,stepTimer=0,popupRevision=0;
  let activeArt=null,closingSound=false;
  const roomArt=(n,s)=>prefix((s.vision||n.id==='hall'&&s.flags?.hall_wake)&&n.spiritArt?n.spiritArt:n.art);
  const asText=v=>typeof v==='string'?v:(Array.isArray(v)?v.filter(x=>typeof x==='string').join('\n'):'');
@@ -30,7 +31,11 @@
   }
   return imageCache.get(path);
  }
- function post(message){if(asText(message))status.textContent=asText(message)}
+ function post(message){
+  if(!asText(message))return;
+  status.textContent=asText(message);status.classList.add('live');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>status.classList.remove('live'),5700);
+ }
  function heading(){return pan.wrap(currentLook)}
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})}
  function paint(){
@@ -41,9 +46,11 @@
   if(!n.flat&&ctx&&(rec?.state==='ready'||rec?.state==='failed'||!rec)){
    const substitute=rec?.state==='ready'?rec:image('./art/pano-bridge.webp');
    if(substitute?.state==='ready'){
-    const scale=Math.min(devicePixelRatio||1,1.55,Math.sqrt(1150000/(w*h)));
+    const maxPixels=drag?1700000:2900000;
+    const scale=Math.min(devicePixelRatio||1,drag?1.35:2,Math.sqrt(maxPixels/(w*h)));
     const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
     if(board.width!==cw||board.height!==ch){board.width=cw;board.height=ch}
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=drag?'low':'high';
     pan.paint(ctx,substitute.el,heading(),tilt,cw,ch);board.hidden=false;still.classList.add('under');
     fallback=substitute!==rec;
    }
@@ -62,10 +69,10 @@
  }
  function position(w=view.clientWidth,h=view.clientHeight){
   const n=$room();if(!n||!w||!h)return;
-  const markerDeck=document.querySelector('.deck'),block=h-markerDeck.offsetHeight-16;
+  const block=h-(access.open?Math.min(h*.35,access.offsetHeight):54);
   for(const m of markers){
    let p;if(n.flat){
-    const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=Math.max(w/iw,h/ih);
+    const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=Math.max(w*1.06/iw,h*1.06/ih);
     p={x:(w-iw*k)*.5+iw*k*m.u+flatX,y:(h-ih*k)*.5+ih*k*m.v+flatY};
    }else p=pan.point(m.u,m.v,heading(),tilt,w,h);
    const b=m.el,foot=b.offsetWidth*.5+9;
@@ -73,41 +80,46 @@
    b.setAttribute('aria-hidden',String(!show));b.tabIndex=show?0:-1;
    if(show){b.style.left=`${p.x}px`;b.style.top=`${p.y}px`}
   }
+  window.LingfoRitual?.apparition?.({node:n,state:$state(),view,pan,yaw:heading(),tilt,w,h});
  }
  function make(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
  function btn(text,fire,cls='mini'){const b=make('button',cls,text);b.type='button';b.onclick=fire;return b}
  function line(parent,text,cls=''){const t=asText(text);if(t)parent.append(make('p',cls,t))}
  function arrange(n){
-  const base=n.yaw??180,offset={w:0,a:-90,s:180,d:90};
-  exits=(n.exits||[]).map((e,i)=>{
-   const x=String(e.key||'').toLowerCase().replace(/^key/,'');return {...e,_eid:keyOf(e),yaw:Number.isFinite(e.u)?e.u*360:pan.wrap(base+(offset[x]??(i===0?0:i%2===1?-67:67))),_blocked:!allowed(e)};
-  });
+  const base=n.yaw??180,offset={W:0,A:-90,S:180,D:90};
+  exits=(n.exits||[]).map((e,i)=>({
+   ...e,_eid:keyOf(e),_key:nav.keyChar(e.key),yaw:Number.isFinite(e.u)?e.u*360:pan.wrap(base+(offset[nav.keyChar(e.key)]??(i===0?0:i%2===1?-67:67))),_blocked:!allowed(e)
+  }));
   acts=(n.actions||[]).filter(a=>!(typeof a.once==='string'&&$state().flags?.[a.once]&&a.kind!=='read')).map(a=>({...a,_blocked:!allowed(a)}));
  }
- function marker(label,glyph,point,fire,exit=false,id=''){
-  const b=btn('',fire,exit?'marker exit':'marker');b.append(make('i','',glyph),make('b','',label));b.setAttribute('aria-hidden','true');b.tabIndex=-1;
-  b.dataset.target=id;if(exit)b.setAttribute('aria-pressed',String(cursor===id));markers.push({el:b,u:pan.wrap(point.u,1),v:point.v});return b;
+ function marker(label,glyph,point,fire,{exit=false,id='',blocked=false}={}){
+  const b=btn('',fire,`marker ${exit?'exit':'prop'}${blocked?' blocked':''}`);
+  const icon=make('i','',glyph),caption=make('b','',label);icon.setAttribute('aria-hidden','true');caption.setAttribute('aria-hidden','true');
+  b.append(icon,caption);b.setAttribute('aria-label',exit?`${glyph==='›'?'前往':glyph+'：'}${label}`:`调查：${label}`);
+  b.setAttribute('aria-hidden','true');b.tabIndex=-1;b.dataset.target=id;if(exit&&nav.keyChar(glyph))b.setAttribute('aria-keyshortcuts',glyph);
+  markers.push({el:b,id,u:pan.wrap(point.u,1),v:point.v});return b;
  }
- function cart(name,note,glyph,call,{action=false,disabled=false,key='',id=''}={}){
-  const b=btn('',call,'action');b.disabled=disabled;
-  if(id){b.dataset.to=id;b.setAttribute('aria-pressed',String(cursor===id));buttons.set(id,b)}
-  const items=make('span','action-copy');items.append(make('strong','',name),make('small','',note));
-  b.append(make('span','symbol',glyph),items,make('span','verb',key|| (action?'调查':'›')));return b;
+ function cart(name,note,glyph,call,{action=false,key=''}={}){
+  const b=btn('',call,'action'),items=make('span','action-copy');items.append(make('strong','',name),make('small','',note));
+  b.append(make('span','symbol',glyph),items,make('span','verb',key||(action?'调查':'›')));return b;
  }
- function hint(a){return a.hint||({talk:'交谈',puzzle:'解谜',read:'查看近处',use:'调查',search:'搜寻'})[a.kind]||'查看';}
+ function hint(a){return a.hint||({talk:'交谈',puzzle:'解谜',read:'近看物件',use:'调查',search:'搜寻'})[a.kind]||'查看';}
  function drawActions(n){
-  const markersDOM=$('markers'),routes=$('routeActions'),hot=$('hotspotActions');markers=[];buttons.clear();
-  const nEx=exits.filter(e=>!e._blocked),nAc=acts.filter(a=>!a._blocked),tab=[];
-  for(const e of nEx){const u=n.flat?(Number.isFinite(e.u)?e.u:(e.yaw===(n.yaw??180)?.50:e.yaw<(n.yaw??180)?.25:.74)):e.yaw/360;
-   if(Number.isFinite(e.u)||!n.flat||nEx.length<=2)tab.push(marker(e.label||nameOfNode(e.to),'›',{u,v:e.v??.56},()=>travel(e),true,e._eid));
+  const markersDOM=$('markers'),routes=$('routeActions'),hot=$('hotspotActions');markers=[];
+  const tab=[],flatSlots={W:[.50,.50],A:[.23,.53],S:[.52,.72],D:[.77,.53]};
+  for(const [i,e] of exits.entries()){
+   const [fu,fv]=flatSlots[e._key]||[.70+(i%2)*.11,.61+(i%3)*.08];
+   const u=Number.isFinite(e.u)?e.u:n.flat?fu:e.yaw/360;
+   tab.push(marker(e.label||nameOfNode(e.to),e._key||'›',{u,v:e.v??(n.flat?fv:.56)},()=>travel(e),{exit:true,id:e._eid,blocked:e._blocked}));
   }
-  nAc.slice(0,4).forEach((a,i)=>{
-   const offsets=[-.107,.105,-.175,.178],base=(n.yaw??180)/360;
-   const u=Number.isFinite(a.u)?a.u:(n.flat?.5+offsets[i]:base+offsets[i]*.66);
-   tab.push(marker(a.label,a.kind==='talk'?'言':'◇',{u,v:a.v??(.64+i%2*.065)},()=>interact(a)));
+  const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
+  portrayed.slice(0,6).forEach((a,i)=>{
+   const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i],base=(n.yaw??180)/360;
+   const u=Number.isFinite(a.u)?a.u:(n.flat?.5:base)+at[0]*(n.flat?1:.57);
+   tab.push(marker(a.label,'',{u,v:a.v??at[1]},()=>interact(a),{id:a.id}));
   });
   markersDOM.replaceChildren(...tab);
-  routes.replaceChildren(...exits.map(e=>cart(e.label||nameOfNode(e.to),e._blocked?(asText(e.blocked)||'暂不能通行'):'走过去',e._blocked?'鎖':'›',()=>travel(e),{id:e._eid,key:String(e.key||'').toUpperCase().replace('KEY',''),disabled:false})));
+  routes.replaceChildren(...exits.map(e=>cart(e.label||nameOfNode(e.to),e._blocked?(asText(e.blocked)||'暂不能通行'):'走过去',e._key||(e._blocked?'鎖':'›'),()=>travel(e),{key:''})));
   hot.replaceChildren(...acts.map(a=>cart(a.label,hint(a),a.kind==='talk'?'言':a.kind==='puzzle'?'◇':'·',()=>interact(a),{action:true})));
   position();
  }
@@ -115,7 +127,7 @@
   currentLook=pan.wrap(y);if(save)eng.setYaw(currentLook);schedule();
  }
  function newLocation(n){
-  roomId=n.id||$state().room;cursor='';tilt=0;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
+  roomId=n.id||$state().room;tilt=0;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
   game.style.setProperty('--flat-x','0px');game.style.setProperty('--flat-y','0px');
   activeArt=image(roomArt(n,$state()));game.dataset.room=roomId;game.classList.toggle('limited',!!n.flat);game.classList.toggle('indoor',!!n.indoor||!!n.flat);
   if(n.flat&&activeArt?.state==='ready'){still.src=activeArt.el.src;still.classList.remove('under');board.hidden=true}
@@ -144,7 +156,7 @@
   arrange(n);
   const sig=[roomId,s.vision,...exits.map(e=>`${e._eid}:${e._blocked}`),...acts.map(a=>`${a.id}:${a._blocked}`)].join('|');
   if(force||changed||roomSignature!==sig){roomSignature=sig;drawActions(n)}
-  $('saveStatus').textContent='进度保存在此浏览器';
+  $('saveStatus').textContent='本机进度自动保存';overlay?.update?.();
   if(s.ending&&!renderingEnding){const d=(eng.data.endings||{})[s.ending]||{title:s.ending};ending(d)}
   schedule();
  }
@@ -156,11 +168,26 @@
   if(show&&out.dialog)openAction({...action,...out.dialog});
   else if(show&&!out.ok&&(out.message||action?.blocked))openMessage('此处还不能继续',out.message||action.blocked||action.hint);
  }
+ let travelling=false;
+ function walkCue(key){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+  const tone=(Math.random()*.20+.30).toFixed(2), lean=key==='a'?'-.55%':key==='d'?'.55%':'0%';
+  game.style.setProperty('--walk-tatters',tone);game.style.setProperty('--walk-lean',lean);
+  clearTimeout(stepTimer);game.classList.remove('walk-step');void game.offsetWidth;game.classList.add('walk-step');
+  stepTimer=setTimeout(()=>game.classList.remove('walk-step'),455);return true;
+ }
  function travel(e){
-  if(!e?.to)return;
-  const out=eng.go(e.to);
-  if(out?.ok){if(dialog.open)dialog.close();cursor='';render(true);view.focus({preventScroll:true});if(!out.message)post('已到「'+($room()?.title||'下一处')+'」。');}
-  response(out,{show:!out?.ok,action:e});
+  if(!e?.to||travelling)return;
+  if(e._blocked){response(eng.go(e.to),{show:true,action:e});return}
+  const move=()=>{
+   const out=eng.go(e.to);
+   if(out?.ok){
+    if(dialog.open)dialog.close();access.open=false;render(true);view.focus({preventScroll:true});
+    if(!out.message)post('已到「'+($room()?.title||'下一处')+'」。');
+   }
+   response(out,{show:!out?.ok,action:e});travelling=false;
+  };
+  if(walkCue(e.key)){travelling=true;setTimeout(move,142)}else move();
  }
  function interact(a){
   if(!a)return;
@@ -168,20 +195,15 @@
   response(out,{show:true,action:a});
   if(out?.ok&&!out.dialog&&!$state().ending&&(a.text||a.puzzle||a.choices))openAction(a);
  }
- function selectExit(e){
-  cursor=e?e._eid:'';
-  for(const [id,b] of buttons)b.setAttribute('aria-pressed',String(id===cursor));
-  for(const {el} of markers)if(el.classList.contains('exit'))el.setAttribute('aria-pressed',String(el.dataset.target===cursor));
-  if(e){buttons.get(cursor)?.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'});post(`已选「${e.label||nameOfNode(e.to)}」。按 Enter 或再次按同一方向前往。`)}
- }
  function panel(kicker,title,fill){
   if(!dialog.open)focusBefore=document.activeElement;
+  ++popupRevision;dialog.classList.remove('close-look');
   dialog.classList.toggle('cutscene',kicker==='明灯传 · 结局'||kicker==='序幕 · 零点末班车');
   $('panelKicker').textContent=kicker||'';$('panelTitle').textContent=title||'调查';body.replaceChildren();
   fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  }
  function openMessage(title,text){panel($room()?.title||'灵佛镇',title,parent=>{line(parent,text,'note');parent.append(btn('继续探索',()=>dialog.close()))})}
- function plate(parent,art,caption){
+ function plate(parent,art,caption,onError){
   const url=prefix(art);if(!url)return;
   if(art&&typeof art==='object'&&Number.isFinite(art.cell)){
    const cols=art.cols||art.columns||3,rows=art.rows||3,i=Math.max(0,Math.floor(art.cell));
@@ -191,7 +213,24 @@
   }
   const img=make('img');img.alt=caption||'';img.loading='eager';img.decoding='async';
   const figure=make('figure','plate');figure.append(img);if(caption)figure.append(make('figcaption','',caption));
-  img.addEventListener('error',()=>figure.remove(),{once:true});img.src=url;parent.append(figure);
+  img.addEventListener('error',()=>{figure.remove();if(parent.contains(body.firstElementChild)||dialog.open)onError?.()},{once:true});img.src=url;parent.append(figure);
+ }
+ function closeupFromScene(parent,a,title){
+  const data=activeArt?.state==='ready'?activeArt:null;
+  if(!data||a.kind==='talk'||a.kind==='ending')return;
+  const n=$room(),point=markers.find(m=>m.id===a.id)||{u:a.u??heading()/360,v:a.v??.60};
+  const shot=make('canvas','detail-shot'),sc=shot.getContext('2d',{alpha:false});if(!sc)return;
+  shot.width=720;shot.height=420;shot.setAttribute('role','img');shot.setAttribute('aria-label',`${title} · 近看`);
+  if(n.flat){
+   const im=data.el,sw=im.naturalWidth,sh=im.naturalHeight,w=Math.min(sw*.55,sh*.67*12/7),h=w*7/12;
+   const sx=Math.max(0,Math.min(sw-w,sw*point.u-w*.5)),sy=Math.max(0,Math.min(sh-h,sh*point.v-h*.5));
+   sc.drawImage(im,sx,sy,w,h,0,0,720,420);
+  }else{
+   const viewShot=make('canvas');viewShot.width=1080;viewShot.height=630;
+   if(!pan.paint(viewShot.getContext('2d',{alpha:false}),data.el,point.u*360,(point.v-.5)*163,1080,630))return;
+   sc.drawImage(viewShot,180,105,720,420,0,0,720,420);
+  }
+  const panel=make('figure','plate');panel.append(shot,make('figcaption','','移近 · '+title));parent.append(panel);
  }
  function portrait(key,who){
   const alias={linxiaozhan:'lin',zhijing:'monk',sun:'shop',apothecary:'doctor'};
@@ -214,10 +253,14 @@
   parent.append(row);
  }
  function openAction(a,extra=''){
-  if(!a)return;
+  if(!a)return;overlay?.observe?.(a);
   const title=a.title||a.label||(a.kind==='talk'?'交谈':'查看近处');
   panel(a.id==='prologue'?'序幕 · 零点末班车':a.kind==='talk'?'灵佛镇 · 交谈':a.puzzle?'证物 · 查验':$room()?.title||'灵佛镇',title,parent=>{
-   plate(parent,a.art||(a.id==='prologue'?'close-early.webp':''),title);dialogue(parent,a,extra||valueText(a));
+   const artwork=a.art||(a.id==='prologue'?'close-early.webp':'');
+   const rev=popupRevision,crop=()=>{if(dialog.open&&rev===popupRevision)closeupFromScene(parent,a,title)};
+   if(artwork)plate(parent,artwork,title,crop);else closeupFromScene(parent,a,title);
+   dialogue(parent,a,extra||valueText(a));
+   window.LingfoRitual?.decorate?.(parent,a);
    if(a.puzzle)puzzle(parent,a);
    if(a.choices?.length){
     const list=make('div','choices');
@@ -234,6 +277,7 @@
    }
    parent.append(btn(a.puzzle?'暂不解谜':'收起',()=>dialog.close(),'mini secondary'));
   });
+  dialog.classList.toggle('close-look',a.kind!=='talk'&&a.kind!=='ending');
  }
  function puzzle(parent,a){
   const q=a.puzzle,options=(q.options||[]).map(o=>typeof o==='string'?{id:o,label:o}:o),count=Math.max(1,Math.min(16,q.slots||q.count||(Array.isArray(q.answer)?q.answer.length:1)||1));
@@ -293,8 +337,9 @@
    const out=eng.answer(a.id,guess);if(out?.message)post(out.message);render();
    if($state().ending)return;
    if(out?.ok){
-    if(out.dialog)openAction(out.dialog);
-    else openMessage('查验完成',out.message||valueText(out.dialog)||'手记里添了一行。');
+    const rev=popupRevision;
+    const done=()=>{if(!dialog.open||rev!==popupRevision)return;if(out.dialog)openAction({...out.dialog,settled:true});else openMessage('查验完成',out.message||valueText(out.dialog)||'手记里添了一行。')};
+    if(window.LingfoRitual?.finish)window.LingfoRitual.finish(parent,a,done);else done();
    }else feedback.textContent=out?.message||'这些痕迹还对不上。再看看手记。';
   }),btn('重来',()=>{selected=[];wheels=Array.from({length:count},()=>0);feedback.textContent='';if(q.mode==='rotate')drawWheels();drawSelection()},'mini secondary'));
   drawSelection();
@@ -360,8 +405,8 @@
  }
  function help(){
   panel('灵佛镇 · 夜行须知','怎么走、怎么看',p=>{
-   line(p,'电脑按住鼠标右键拖动查看。左右方向键可转动视线。W / A / S / D 选方向；再按同一键或按 Enter 才走。也可以直接点击路线。');
-   line(p,'手机拖动画面转身，点下方路线前往。只要有出路，就可以折返；调查顺序由你决定。近看画面不带 360° 标识。');
+   line(p,'电脑按住鼠标右键拖动查看，左右键也可转头。按一次 W / A / S / D，便踏向场景里同一字签的出口；看向别处不会改变出路。左键点击字签走路，点击雾圈近看。');
+   line(p,'手机拖动画面转身，点字签走路，点雾圈调查。没看到想找的出口或物件？展开右下角场景索引。近看和交谈时不会误走进下一间。');
    line(p,'M 舆图 · I 行囊 · J 手记 · V 灵视 · C 呼唤玄猫');
    p.append(btn('回到雨夜',()=>dialog.close()),btn('重新入镇…',requestReset,'mini secondary'));
   });
@@ -376,7 +421,10 @@
  game.addEventListener('pointerdown',e=>{if($state().sound&&rain.paused&&!e.target.closest('#sound'))void sound(true)},{once:true});
  const mode=()=>eng.toggleVision();
  $('vision').onclick=()=>response(mode());$('sound').onclick=()=>void sound(rain.paused);$('cat').onclick=()=>response(eng.cat(),{show:true});
- $('map').onclick=mapView;$('inventory').onclick=inventory;$('journal').onclick=journal;$('help').onclick=help;
+ overlay=window.LingfoOverlay?.mount?.({eng,open:panel,body,post,render,artUrl:prefix,document,openInventory:inventory,inDialog:()=>dialog.open});
+ if(overlay)game.classList.add('has-overlay');
+ $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
+ $('journal').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',schedule);
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
  dialog.addEventListener('close',()=>{if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
@@ -384,7 +432,7 @@
  window.addEventListener('resize',schedule);
  view.addEventListener('contextmenu',e=>e.preventDefault());
  view.addEventListener('pointerdown',e=>{
-  if(document.hidden||dialog.open||drag||!nav.gesture(e)||e.target.closest('button'))return;
+  if(document.hidden||dialog.open||drag||!nav.gesture(e)||(e.pointerType!=='mouse'&&e.target.closest('button')))return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:heading(),tilt,fx:flatX,fy:flatY};
   view.classList.add('dragging');view.setPointerCapture(e.pointerId);e.preventDefault();
  });
@@ -399,23 +447,22 @@
    tilt=pan.pitch(drag.tilt,dy,view.clientHeight);setHeading(pan.turn(drag.yaw,dx,view.clientWidth));
   }
  });
- function release(e){if(!drag||drag.id!==e.pointerId)return;drag=null;view.classList.remove('dragging');if(!$room()?.flat)eng.setYaw(heading())}
+ function release(e){if(!drag||drag.id!==e.pointerId)return;drag=null;view.classList.remove('dragging');if(!$room()?.flat){eng.setYaw(heading());schedule()}}
  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,release);
  window.addEventListener('keydown',e=>{
-  if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)return;
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;
+  if(dialog.open)return;
+  if(!e.repeat&&overlay?.key?.(e))return;
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
    if(!$room()?.flat){e.preventDefault();setHeading(heading()+(e.code==='ArrowLeft'?-17:17),true)}return;
   }
   if(e.repeat)return;
-  if(['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){
-   e.preventDefault();const best=nav.directional(exits.filter(x=>!x._blocked),e.code,$room()?.flat?($room().yaw??180):heading());
-   if(!best){post('这个方向目前没有可走的路。');return}
-   if(best._eid===cursor)travel(best);else selectExit(best);
-  }else if(e.code==='Enter'&&cursor&&!(e.target instanceof HTMLButtonElement)){
-   e.preventDefault();travel(exits.find(x=>x._eid===cursor));
+  if(nav.keyChar(e.code)){
+   e.preventDefault();const key=nav.keyChar(e.key)||nav.keyChar(e.code),exit=nav.routeForKey(exits,key);
+   if(exit)travel(exit);else post(`这里没有 ${key} 对应的出口。`);
   }else if(e.code==='KeyV')response(mode());else if(e.code==='KeyJ')journal();else if(e.code==='KeyI')inventory();
   else if(e.code==='KeyM')mapView();else if(e.code==='KeyC')response(eng.cat(),{show:true});
-  else if(e.code==='Escape'&&cursor){selectExit(null);post('路线选择已取消。')}
+  else if(e.code==='Escape'&&access.open)access.open=false;
  });
  let lastTick=performance.now();
  setInterval(()=>{
@@ -424,6 +471,6 @@
   const oldVision=$state().vision,out=eng.tick(delta);if(out?.dialog||out?.message||$state().ending)response(out,{show:true});else if(oldVision!==$state().vision)render();else badges();
  },1500);
  render(true);
- if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。看一眼四周，再选一条路走。');eng.markIntro?.()}
- else if(!$state().ending)post('雨还没停。点物件调查，自己挑一条路走。');
+ if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。点字签前往，或直接按标记对应的方向键。');eng.markIntro?.()}
+ else if(!$state().ending)post('雨还没停。碰到雾圈可近看，右下角也能打开索引。');
 })();
