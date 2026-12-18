@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 630" preserveAspectRatio="none">
+<defs>
+ <filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".69 .39" numOctaves="3" seed="31"/><feColorMatrix values="0 0 0 0 .28  0 0 0 0 .211  0 0 0 0 .139  0 0 0 .40 -.117"/></filter>
+ <radialGradient id="mold"><stop offset=".46" stop-color="#5a5133" stop-opacity="0"/><stop offset=".73" stop-color="#594c31" stop-opacity=".18"/><stop offset=".84" stop-color="#4c4431" stop-opacity=".34"/><stop offset="1" stop-color="#342a19" stop-opacity="0"/></radialGradient>
+ <linearGradient id="fold"><stop stop-color="#423019" stop-opacity="0"/><stop offset=".43" stop-color="#43321b" stop-opacity=".2"/><stop offset=".57" stop-color="#eee0b4" stop-opacity=".54"/><stop offset=".73" stop-color="#d6bf90" stop-opacity=".24"/><stop offset="1" stop-color="#ddd0aa" stop-opacity="0"/></linearGradient>
+ <filter id="stain" x="-35%" y="-35%" width="170%" height="170%"><feTurbulence type="fractalNoise" baseFrequency=".046" numOctaves="3" seed="17"/><feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".65"/></filter>
+ <g id="print" fill="none" stroke="#2c0b09" stroke-linecap="round" stroke-width="1.3">
+  <path d="M-14 23C-26 11-28-8-20-23q14-22 30-6C26-16 25 8 17 20M-11 21C-20 10-22-9-15-23q10-17 24-3C22-13 20 7 15 17M-8 18q-14-22-3-39 10-12 19-1 12 15 3 38M-5 17q-13-19-4-34 8-10 15 1 8 14 2 28M-1 15q-9-14-5-27 5-9 10 0 5 11 1 23M1 11q-6-9-4-22m6 14q1-10-3-12M-17 18c-8-8-13-22-9-33m47 31q9-18 3-32M-8 25l9 11m5-22-1 13m15-7-8 11m-28-9 5 7"/>
+ </g>
+</defs>
+<rect width="840" height="630" filter="url(#paper)"/>
+<g opacity=".8">
+ <ellipse cx="135" cy="191" rx="130" ry="99" fill="url(#mold)" transform="rotate(-23 135 191)"/>
+ <ellipse cx="703" cy="493" rx="176" ry="122" fill="url(#mold)" transform="rotate(19 703 493)"/>
+ <ellipse cx="699" cy="47" rx="100" ry="65" fill="url(#mold)"/>
+</g>
+<g fill="none" stroke="#59472d" opacity=".25" filter="url(#stain)">
+ <path d="M27 213q-10-47 35-81c52-41 153-35 170 24 15 59-29 105-71 121-52 20-115-3-130-45" stroke-width="2"/>
+ <path d="M555 516c-14-48 39-103 101-113q73-16 131 43c37 41 21 96-36 128" stroke-width="2.2"/>
+</g>
+<g opacity=".67">
+ <path fill="url(#fold)" d="M270 0h17l-4 106 4 153-6 124 7 247h-23l5-147-5-141 6-161-2-100Z"/>
+ <path fill="url(#fold)" d="M551 0h19l-4 196-1 114 3 98-4 222h-21l3-204-2-131 7-115Z"/>
+ <path fill="url(#fold)" d="M0 303l128-5 111 5 178-4 208 7 215-8v19l-157 1-243-4-175 5-112-5-153 5Z"/>
+ <path fill="none" stroke="#eadabe" stroke-width="1.35" stroke-opacity=".75" d="M277 25l2 29-3 36 3 59m-1 69 2 54-4 13 2 40 3 11m-4 97-2 81 4 59m279-506-3 68 1 47m0 61v42l-2 24 5 24-4 64m1 62 2 43-3 27M32 309l38 3 43-3 39 4 53-2m72 0 31-1 3-6 24 8 33-1m169 1 20 4 9-7 26 5 89-3"/>
+ <path fill="none" stroke="#4b341f" stroke-width=".8" stroke-opacity=".68" d="M274 255l5 16-6 15 7 14-4 8m4 100-4 22 5 15m277-148-4 14 4 8-3 11 8 9m-9 206 3 31-4 13M91 310l24 4 21-5m63 5 21-4 19 3 27-2m274-2 14 4 21-2m82 4 17-5 26 3"/>
+</g>
+<g fill="#4a1410" opacity=".43" filter="url(#stain)">
+ <path d="M792 630c5-23 22-41 11-66-8-18 13-21 25-47l12-11v124Zm-13-67q-15-5-8-11 10-4 8 11m6 13q-19 0-12 9 8 8 12-9M279 321q-24 5-18-8l15-4 6-10 9 10 10 4-10 8Z"/>
+ <path fill="#2c0b09" d="M0 17l19 14-4 25-15 9Zm813 477-10 18 9 5 13-14 15-8v-22l-13 5Z"/>
+</g>
+<g opacity=".36" filter="url(#stain)"><use href="#print" transform="translate(294 314) rotate(-23) scale(.83 1.12)"/><use href="#print" transform="translate(820 454) rotate(29) scale(1.0 1.2)"/></g>
+</svg>

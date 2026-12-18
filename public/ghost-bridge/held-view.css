@@ -1,5 +1,5 @@
 /* Screen-local material, not a second world. Foreground never consumes a scene hit. */
-.world-grip{position:absolute;z-index:4;right:max(-16px,-1.4vw);bottom:-6.2dvh;width:clamp(161px,20.5vw,270px);height:auto;overflow:visible;pointer-events:none;user-select:none;will-change:transform,opacity;transform-origin:85% 87%;transform:translate3d(0,0,0) rotate(-1.75deg);opacity:.98;filter:drop-shadow(0 8px 12px #080604b4) saturate(.76);transition:transform .25s cubic-bezier(.14,.71,.29,1),opacity .18s linear,filter .2s ease}
+.world-grip{position:absolute;z-index:4;right:max(-22px,-1.55vw);bottom:-7dvh;width:clamp(214px,min(27vw,53dvh),430px);height:auto;overflow:visible;pointer-events:none;user-select:none;will-change:transform,opacity;transform-origin:85% 87%;transform:translate3d(0,0,0) rotate(-1.75deg);opacity:.98;filter:drop-shadow(0 8px 12px #080604b4) saturate(.76);transition:transform .25s cubic-bezier(.14,.71,.29,1),opacity .18s linear,filter .2s ease}
 .world-grip[data-pose=stowed],.holding-map .world-grip{transform:translate3d(16%,88%,0) rotate(10deg);opacity:0;transition:transform .154s ease-in,opacity .15s ease-in}
 .game.spirit .world-grip{filter:sepia(.25) saturate(.61) hue-rotate(-19deg) drop-shadow(0 5px 10px #210d11)}
 .game.spirit .held-flame{fill:#e48769}
@@ -46,7 +46,7 @@
 .handmap .paper-grip.left{left:calc(var(--palm) * -.70)}
 .handmap .paper-grip.right{right:calc(var(--palm) * -.70);transform:scaleX(-1)}
 @media(max-width:650px) and (orientation:portrait){
- .world-grip{bottom:42px;right:-24px;width:min(45vw,181px)}
+ .world-grip{bottom:53px;right:-15px;width:clamp(153px,min(56vw,46dvh),250px)}
  #panel.handmap{width:calc(100% - 15vw);max-height:calc(100dvh - 18vh)}
  .handmap .sheet-head,.handmap .sheet-body{padding-inline:5%}
  .handmap .sheet-body{max-height:calc(100dvh - 30vh)}
@@ -54,7 +54,7 @@
  .handmap .paper-grip{--palm:99px}
 }
 @media(max-height:470px) and (orientation:landscape){
- .world-grip{bottom:-7px;right:-9px;width:clamp(148px,41dvh,186px)}
+ .world-grip{bottom:-13px;right:-12px;width:clamp(170px,min(30vw,51dvh),252px)}
  #panel.handmap{max-height:calc(100dvh - 6vh);width:min(630px,calc(100% - 20vw))}
  .handmap .sheet-body{max-height:calc(100dvh - 24vh)}
  .handmap .folio-map{max-height:42dvh}

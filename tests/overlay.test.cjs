@@ -6,7 +6,7 @@ const test=require('node:test');
 const base=resolve(__dirname,'../public/ghost-bridge');
 function load(){
  const root={LingfoActs:[]};root.window=root;
- for(const file of ['acts/early.js','acts/late.js','game-core.js','overlay.js']){
+ for(const file of ['acts/early.js','acts/late.js','game-core.js','lithography.js','overlay.js']){
   const m={exports:{}},path=resolve(base,file);
   vm.compileFunction(readFileSync(path,'utf8'),['window','globalThis','module'],{filename:path})(root,root,m);
   if(file==='game-core.js')root.core=m.exports;
@@ -54,8 +54,9 @@ test('map districts recognize subrooms and route bearings follow the actual faci
 });
 test('mounted hotbar opens bag and unfolded map from keys without changing rooms',()=>{
  const {core,LingfoOverlay:o}=load(),game=core.createSession();
+ const before=JSON.stringify(game.state);
  class Node {
-  constructor(tag){this.tag=tag;this.children=[];this.handlers={};this.attributes={};this.style={setProperty(){}};this.classList={toggle(){}}}
+  constructor(tag){this.tag=tag;this.children=[];this.handlers={};this.attributes={};this.style={setProperty(){}};this.classList={toggle(){},add(){}}}
   append(...nodes){this.children.push(...nodes)}
   replaceChildren(...nodes){this.children=nodes}
   setAttribute(k,v){this.attributes[k]=v}
@@ -69,10 +70,13 @@ test('mounted hotbar opens bag and unfolded map from keys without changing rooms
  assert.equal(host.children.length,7);
  assert.equal(press('Digit1'),true);assert.match(post.at(-1),/已装备/);
  assert.equal(press('Digit6'),true);assert.equal(opened,'行囊');
- assert.equal(press('KeyM'),true);assert.equal(opened,'城镇舆图');assert.equal(game.state.room,'gate');
+ assert.equal(press('KeyM'),true);assert.equal(opened,'民國廿三年秋 · 靈佛鎮全境輿圖');assert.equal(game.state.room,'gate');assert.equal(JSON.stringify(game.state),before);
  const nodes=n=>[n,...n.children.flatMap(nodes)];
  assert.equal(nodes(parent).filter(n=>n.tag==='button').length,0);
- assert.ok(nodes(parent).some(n=>n.attributes.class==='map-here'));
+ assert.ok(nodes(parent).some(n=>n.attributes.class==='map-current-seal'));
+ assert.ok(nodes(parent).some(n=>n.attributes.class==='litho-compass'));
+ assert.equal(nodes(parent).filter(n=>(n.className||'').split(' ').includes('folio-route')).length,game.room().exits.length);
+ game.state.vision=true;a.map();assert.ok(nodes(parent).some(n=>n.attributes['data-spirit']==='true'));
  dialog=true;assert.equal(press('Digit1'),false);
 });
 
@@ -113,3 +117,13 @@ test('sandbox restores state, collected endings and visited rooms even after res
  g.state.ending='true';g.save();g.restart();assert.equal(g.codex.endings.true,true);
  g.debug.toggle();assert.equal(JSON.stringify([g.state,g.codex]),saved);
 });
+
+ test('lithograph labels keep actual direction and status, and hidden districts do not gain warnings',()=>{
+ const l=load().LingfoLitho;
+ assert.equal(l.statusLine('S','画面左侧',false,true),'〔S〕左行·已至');
+ assert.equal(l.statusLine('W','前方',true,false),'〔W〕前路受阻');
+ assert.equal(l.statusLine('A','左侧',false,false),'〔A〕左行·未至');
+ assert.equal(l.arrow('←'),180);
+ assert.deepEqual(l.spiritInk(new Set(['gate'])).map(x=>x.word),['出不去了']);
+ assert.ok(l.spiritInk(new Set(['bridge'])).some(x=>x.word==='鬼橋·莫回頭'));
+ });

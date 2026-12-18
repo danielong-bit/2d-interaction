@@ -1,0 +1,101 @@
+/* 1934 lithograph: all overrides stay inside the held map dialog. */
+#panel.handmap{width:min(800px,84vw);filter:drop-shadow(0 18px 24px #050504b5);color:#2d231c}
+#panel.handmap::backdrop{background:#080b102c;backdrop-filter:none}
+#panel.handmap .sheet{
+ isolation:isolate;border:0;border-radius:0;position:relative;padding:clamp(10px,2.3vw,24px) clamp(17px,3.5%,32px) clamp(12px,2.4vw,22px);
+ color:#2c2119;
+ background:radial-gradient(ellipse at 48% 66%,#c9b282 3%,#bda479 42%,#aa9061 72%,#8f7752 100%);
+ box-shadow:inset 0 0 8px 2px #3b261f99,inset 0 0 34px 6px #2d251665;
+ clip-path:polygon(1% 1.9%,5% 1%,12% 1.4%,19% .4%,24% .9%,31% .55%,33% 1.6%,34% .68%,43% 1%,52% .38%,58% 1.1%,65.5% .8%,66.9% 2.2%,68% .89%,76% 1.15%,83% .44%,94% 1.1%,98.9% 1.5%,99.3% 5%,98.9% 14%,99.6% 24%,99% 32%,99.5% 40%,98.8% 44%,99.3% 49%,98% 51%,99.4% 52.7%,99% 66%,99.7% 72%,99.05% 87%,98.9% 95%,97.5% 98%,93% 99.1%,92.5% 98%,91% 99.35%,83% 99.15%,75% 99.6%,69% 98.6%,67.5% 97.1%,66.7% 99.12%,59% 99.5%,49.5% 99%,36% 99.3%,33% 98.1%,31.5% 99.4%,23% 99.7%,15% 98.9%,10% 99.55%,5% 98.7%,1.4% 98%,1% 91%,1.2% 85%,.6% 79%,1.2% 75%,.48% 64%,.85% 55%,1.6% 50%,.9% 48%,.5% 30%,1.4% 26%,.75% 15%,1.2% 11%);
+}
+#panel.handmap .sheet::before{
+ inset:0;border:0;box-shadow:none;z-index:0;
+ background:url(art/litho-patina.svg) center/100% 100% no-repeat,repeating-linear-gradient(103deg,#4229180a 0 .45px,transparent .65px 3.7px);
+ mix-blend-mode:multiply;opacity:.88;pointer-events:none
+}
+#panel.handmap .sheet::after{
+ inset:0;z-index:2;pointer-events:none;opacity:.9;mix-blend-mode:multiply;
+ background:radial-gradient(ellipse 74% 69% at var(--wick-x,49%) var(--wick-y,68%),transparent 28%,#60635a28 59%,#32362f82 85%,#17191ba8 100%),linear-gradient(180deg,#25232c41,transparent 27%,transparent 82%,#34232831);
+ animation:litho-wick 6.6s ease-in-out infinite alternate;
+}
+@keyframes litho-wick{0%,100%{opacity:.88;transform:translateX(-.65%) scale(1.028)}29%{opacity:.79;transform:translate(.8%,.38%) scale(1.031)}54%{opacity:.92;transform:translate(-.25%,.65%) scale(1.028)}77%{opacity:.79;transform:translate(.55%,-.6%) scale(1.032)}}
+#panel.handmap .sheet-head{z-index:3;gap:9px;border:0;border-bottom:3px double #59442b7d;margin:0 2%;width:auto;padding:1px 0 7px}
+#panel.handmap .sheet-head>div{min-width:0}
+#panel.handmap .sheet-head .kicker{font:600 10px/1.3 var(--serif);letter-spacing:.30em;color:#5a4130;display:block}
+#panel.handmap .sheet-head h2{font:700 clamp(17px,3.06vw,32px)/1.18 "Noto Serif CJK TC","Songti TC","SimSun",serif;letter-spacing:.075em;color:#281e18}
+#panel.handmap .sheet-head .close{
+ margin-left:auto;flex:none;min-width:47px;min-height:39px;margin-right:0;border:2px double #562319b0;border-radius:3px 1px 3px 0;
+ color:#491b15;background:radial-gradient(circle at 34% 42%,#30201910 .7px,transparent 1.35px) 0 0/4px 4px,#51211624;mix-blend-mode:multiply;box-shadow:inset 0 0 0 2px #6c382547;transform:rotate(4deg);font:800 16px var(--serif);letter-spacing:.10em;
+}
+#panel.handmap .sheet-head .close:is(:hover,:focus-visible){background:#73342a43;color:#401510;outline:1px dotted #472716;outline-offset:3px}
+#panel.handmap .sheet-body{padding:6px 2% 4px;position:relative;scrollbar-color:#6a4d36 #a18b64}
+.handmap .litho-content{position:relative;color:#2b2017}
+.handmap .litho-office-seal{
+ position:absolute;z-index:1;pointer-events:none;top:0;right:3%;width:42px;aspect-ratio:1;
+ display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);place-items:center;
+ border:3px double #672a1e;color:#532318;font:700 10px/.88 "DFKai-SB","Kaiti TC",KaiTi,serif;
+ transform:rotate(-9deg);box-shadow:inset 0 0 5px #6e332b61;opacity:.72;mix-blend-mode:multiply;
+}
+.handmap .litho-office-seal::after,.handmap .folio-where b::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 22% 45%,#bb9e72 0 .9px,transparent 1.4px) 0 0/5px 4px;opacity:.57}
+.handmap .litho-content :is(strong,small,p,summary,.folio-h3),.handmap .sheet-head>div{mix-blend-mode:multiply}
+.handmap .folio-where{padding:1px 54px 1px 2px;margin:2px 0 5px;gap:4px 11px}
+.handmap .folio-where b{position:relative;display:inline-block;transform:rotate(-5deg);color:#552417;background:none;border:2px double #662c1d;font:800 13px var(--serif);letter-spacing:.12em;mix-blend-mode:multiply}
+.handmap .folio-where strong{color:#2e2218;letter-spacing:.08em}
+.handmap .folio-where small{color:#523927;font-size:11px}
+.handmap .folio-paper{background:none;border:0;box-shadow:none;margin-top:0;overflow:visible}
+.handmap .folio-map{max-height:min(47dvh,478px);overflow:visible}
+.handmap .folio-map :is(.litho-range,.litho-bank,.litho-wave,.litho-compass,.map-link,.map-houses,.map-contour,.litho-occult,.map-label){mix-blend-mode:multiply}
+.handmap .litho-mass{fill:#695944;opacity:.19}.handmap .litho-ridge{fill:none;stroke:#484036;stroke-width:1.5;opacity:.65}
+.handmap .litho-chun{fill:none;stroke:#514738;stroke-width:1.1;opacity:.48;stroke-linecap:round}
+.handmap .litho-dry{fill:none;stroke:#4e4937;stroke-width:1;opacity:.36;stroke-dasharray:2.6 3.7}
+.handmap :is(.litho-bank,.litho-wave){fill:none;stroke:#433e33;stroke-linecap:round}
+.handmap .litho-bank{stroke-width:1.65;opacity:.72}.handmap .litho-wave{stroke-width:1.22;opacity:.53}
+.handmap .litho-border{fill:none;stroke:#5b492f;stroke-width:.84;opacity:.69}
+.handmap .map-colophon{fill:#4c3c2a;opacity:.83;font:9px/1 var(--serif);letter-spacing:.12em}
+.handmap .litho-compass{stroke:#514232;stroke-width:.85;opacity:.8}.handmap .litho-needle{fill:#71583e52}
+.handmap .litho-bearing{text-anchor:middle;stroke:none;fill:#352b22;font:11px KaiTi,var(--serif)}
+.handmap .map-link{stroke:#49372a;stroke-width:2.1}.handmap .map-link.unknown{stroke:#6c543b;stroke-width:1.65}
+.handmap .map-dot{fill:#352a21}.handmap .map-unknown{fill:#b99d6d;stroke:#514231}
+.handmap .map-current-seal{mix-blend-mode:multiply;color:#672b23}.handmap .map-current-seal rect{stroke:currentColor;fill:#9a6d5333;stroke-width:1.2}
+.handmap .map-current-seal text{fill:currentColor;font:700 8.5px var(--serif);text-anchor:middle;letter-spacing:.1em}
+.handmap .folio-map .map-label{fill:#30251c;stroke:#c5ae83;stroke-width:3px;font-size:18px;font-weight:650;letter-spacing:.05em}
+.handmap .folio-map .map-label.here{fill:#5a2119}
+.handmap .litho-warning{fill:#52241d;opacity:.39;font:700 12px "KaiTi","Kaiti TC","STKaiti",var(--serif);letter-spacing:.1em}
+.handmap .litho-warning path{fill:none;stroke:#4a1410;opacity:.68;stroke-width:.95;stroke-linecap:round}
+.handmap .litho-cancelled{fill:#423324;font-size:10px;opacity:.6}
+.handmap .litho-sealback{fill:none;stroke:#932c26;stroke-width:1.8;opacity:0;stroke-dasharray:10 1 3 2}
+.handmap [data-spirit=true] .litho-warning{opacity:.92;fill:#641812}
+.handmap [data-spirit=true] .litho-sealback{opacity:.38;animation:seal-seep 4.7s ease-in-out infinite alternate}
+@keyframes seal-seep{from{opacity:.24}to{opacity:.54}}
+.handmap .folio-panel .folio-h3{color:#3d2a1e;font:700 13px KaiTi,var(--serif);letter-spacing:.18em;border:0;border-bottom:1px solid #755c3f63;padding-bottom:4px}
+.handmap .folio-panel p.folio-muted{color:#4d392a;font-size:10px;margin:4px 6px}
+.handmap .folio-route-list{gap:0;margin:0 38px 0 0}
+.handmap .folio-route,.handmap .folio-route.blocked{min-height:27px;background:transparent;border-color:#6b523c52;box-shadow:none;color:#352719;padding:1px 0}
+.handmap .folio-route strong{font-family:"Noto Serif CJK TC","Songti TC",SimSun,var(--serif);font-size:13px;font-weight:650}
+.handmap .folio-route small,.handmap .folio-visited small{color:#584332;font:600 11px KaiTi,var(--serif);letter-spacing:.055em}
+.handmap .litho-ink-arrow{width:19px;height:19px;fill:#3c2c21;opacity:.75;mix-blend-mode:multiply}.handmap .folio-route.blocked .litho-ink-arrow{opacity:.46}
+.handmap .folio-visited{margin:5px 0 2px;border:0;color:#3d2b20;padding:2px 0 0;font-family:KaiTi,var(--serif)}
+.handmap .folio-visited summary{padding:3px 1px}
+#panel.handmap .paper-grip{z-index:4;filter:drop-shadow(2px 3px 5px #13090682) saturate(.71) brightness(.85)}
+@media(max-width:650px){
+ #panel.handmap{width:86vw}
+ #panel.handmap .sheet{padding-inline:13px}
+ #panel.handmap .sheet-head h2{font-size:clamp(15px,4.05vw,23px)}
+ #panel.handmap .sheet-head .kicker{font-size:8px;letter-spacing:.14em}
+ #panel.handmap .sheet-head .close{min-width:38px;min-height:33px;font-size:13px}
+ .handmap .folio-map{max-height:37dvh}
+ .handmap .folio-map .map-label{font-size:23px}
+ .handmap .folio-route small{font-size:10px;letter-spacing:0}
+ .handmap .litho-office-seal{width:30px;top:2px;right:2.5%;font-size:8px}
+ .handmap .folio-route-list{margin-right:22px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #panel.handmap{width:min(740px,81vw)}
+ #panel.handmap .sheet{padding:8px 15px 9px}
+ #panel.handmap .sheet-head>div{display:block}
+ #panel.handmap .sheet-head h2{font-size:21px}
+ .handmap .litho-office-seal{top:1px;right:3px;width:29px}
+ .handmap .folio-map{max-height:41dvh}
+ .handmap .folio-route-list{margin-right:20px}
+}
+@media(prefers-reduced-motion:reduce){#panel.handmap .sheet::after,.handmap .litho-sealback{animation:none!important}}

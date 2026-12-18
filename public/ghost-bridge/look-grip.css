@@ -9,3 +9,6 @@
 /* The revised sleeve rises from the lower-right; the item rests under the fingers. */
 .world-grip[data-pose=raised]{transform-origin:37.2% 20.8%;transform:translate3d(0,0,0)}
 #game.packing .world-grip[data-pose=raised]{transform:translate3d(18%,112%,0) rotate(9deg)}
+
+/* Near-camera hands may frame the scene, never intercept it or overlap the map. */
+#game.holding-map .world-grip[data-pose=raised]{opacity:0;transform:translate3d(16%,88%,0) rotate(10deg)}

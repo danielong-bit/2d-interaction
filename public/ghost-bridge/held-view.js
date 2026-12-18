@@ -98,7 +98,7 @@
    if(activeMap)return false;
    activeMap=true;lowering=false;root.clearTimeout(motion);motion=0;rig.dataset.pose='stowed';
    game.classList.add('holding-map');sheet.classList.add('handmap');sheet.classList.remove('lowering-map');
-   if(close){close.dataset.mapLabel=close.getAttribute('aria-label')||'';close.setAttribute('aria-label','放下舆图（M）');close.title='放下舆图（M）'}
+   if(close){close.dataset.mapLabel=close.getAttribute('aria-label')||'';close.dataset.mapText=close.textContent;close.textContent='合圖';close.setAttribute('aria-label','放下舆图（M）');close.title='放下舆图（M）'}
    return true;
   }
   function thumbnail(id){
@@ -135,7 +135,7 @@
   function finish(){
    if(!activeMap)return;
    activeMap=false;lowering=false;game.classList.remove('holding-map');sheet.classList.remove('handmap','lowering-map');
-   if(close){close.setAttribute('aria-label',close.dataset.mapLabel||'关闭');close.removeAttribute('title')}
+   if(close){close.textContent=close.dataset.mapText||'×';close.setAttribute('aria-label',close.dataset.mapLabel||'关闭');close.removeAttribute('title');delete close.dataset.mapText}
    show(pick||wearing);
   }
   // HTMLDialogElement fires 'close' in a later task. An old bag close
