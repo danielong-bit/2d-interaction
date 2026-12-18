@@ -1,0 +1,52 @@
+/* The new targets sit on the props, not on a toolbar. */
+.markers .workshop-marker i{opacity:0;transition:opacity .2s}
+.markers .workshop-marker:is(:hover,:focus-visible) i{opacity:.83}
+.markers .workshop-marker:focus-visible{outline-offset:-6px}
+@media(pointer:coarse){.markers .workshop-marker i{opacity:.22}}
+.pw-scene-piece{position:absolute;left:50%;top:50%;width:calc(var(--pw-size,72)*1px);transform:translate(-50%,-50%);pointer-events:none;z-index:-1;filter:drop-shadow(0 3px 7px #0d0907a0) brightness(.82) saturate(.77)}
+.pw-scene-piece svg{width:100%;display:block;overflow:visible}
+.pw-scene-piece .pw-piece{transform-box:fill-box;transform-origin:center}
+.pw-touched .pw-scene-piece .pw-piece{animation:pw-shift .63s cubic-bezier(.21,.58,.29,.98)}
+.pw-touched:is([data-pw=bell],[data-pw=fringe],[data-pw=sleeve]) .pw-scene-piece .pw-piece{animation:pw-dangle .85s ease-out;transform-origin:center top}
+.pw-touched:is([data-pw=bowl],[data-pw=cup],[data-pw=spool]) .pw-scene-piece .pw-piece{animation:pw-jostle .57s ease-out;transform-origin:center bottom}
+.pw-touched[data-pw=bamboo] .pw-scene-piece .pw-piece{animation:pw-tap .39s ease-out}
+.pw-return-doll{position:absolute;left:50%;top:-46px;width:72px;transform:translate(-35%,-13%);pointer-events:none;opacity:.64;filter:brightness(.62) drop-shadow(4px 6px 5px #0a090a)}
+.pw-return-doll svg{width:100%;display:block}
+#game[data-room=shop][data-paper-turn=true] .pw-return-doll{transform:translate(-64%,-13%) scaleX(-.68);filter:brightness(.58) drop-shadow(-12px 3px 5px #080808)}
+@keyframes pw-shift{0%,100%{transform:none}37%{transform:translateX(-25%) rotate(-3deg)}63%{transform:translateX(-15%)}}
+@keyframes pw-dangle{0%,100%{transform:none}27%{transform:rotate(-23deg)}55%{transform:rotate(14deg)}76%{transform:rotate(-7deg)}}
+@keyframes pw-jostle{0%,100%{transform:none}30%{transform:rotate(13deg) translateX(10%)}65%{transform:rotate(-7deg) translateX(2%)}}
+@keyframes pw-tap{0%,100%{transform:none}27%{transform:translateY(-10%) rotate(-5deg)}57%{transform:translateY(5%)}}
+.pw-detail{background:radial-gradient(ellipse at 50% 54%,#3a261e 0%,#181314 62%,#08080a 100%)}
+.pw-stage{width:min(100vw,166.6667dvh);height:min(100dvh,60vw);background:linear-gradient(#130d0bb0,#18121199),url("./art/close-cabinet.webp") center/cover no-repeat}
+.pw-stage>svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.pw-lid,.pw-inscription,.pw-lamp-group,.pw-effigy,.pw-projection,.pw-shadow-ink{transform-box:fill-box;transform-origin:center;transition:opacity .4s,transform .6s cubic-bezier(.2,.65,.24,1)}
+.pw-inscription,.pw-shadow-ink{opacity:0}
+.pw-detail[data-open=true] .pw-lid{transform:translate(-41%,-24%) rotate(-18deg);opacity:.72}
+.pw-detail[data-shape=lock][data-open=true] .pw-lid{transform:translateY(-51%) scaleY(.65)}
+.pw-detail[data-open=true] .pw-inscription,.pw-detail[data-clear=true] .pw-shadow-ink{opacity:1}
+.pw-detail[data-taken=true] .pw-loot{opacity:0}
+.pw-detail[data-lamp=left] .pw-lamp-group{transform:translateX(-125%)}
+.pw-detail[data-lamp=right] .pw-lamp-group{transform:translateX(132%)}
+.pw-detail[data-lamp=left] .pw-projection{transform:translateX(52%) skewX(-14deg);opacity:.44}
+.pw-detail[data-lamp=right] .pw-projection{transform:translateX(-12%) skewX(18deg);opacity:.41}
+.pw-detail[data-pose=window] .pw-effigy{transform:scaleX(.51) rotate(-3deg)}
+.pw-detail[data-pose=desk] .pw-effigy{transform:scaleX(-.86)}
+.pw-detail[data-clear=true] .pw-projection{transform:translateX(91%) scaleX(.36);opacity:.30}
+.pw-controls{position:absolute;z-index:6;display:flex;gap:8px;bottom:max(10%,52px);left:50%;transform:translateX(-50%);white-space:nowrap}
+.pw-control,.pw-inspect,.pw-move,.pw-grab{border:1px solid #ab8256;font:14px var(--serif,serif);min-height:44px;padding:4px 9px;color:#f2d6af;background:#2b201ae9;border-radius:3px;cursor:pointer}
+.pw-inspect,.pw-move,.pw-grab{position:absolute;z-index:4;transform:translate(-50%,-50%);left:48%;top:56%}
+.pw-grab{left:68%;top:64%}
+.pw-detail[data-shape=figure] .pw-inspect{left:65%;top:41%}
+.pw-detail[data-open=true] .pw-move{left:30%;top:42%;font-size:12px}
+.pw-detail[data-open=true] .pw-inspect{top:72%}
+.pw-detail .os-reading{z-index:9}
+.pw-detail :is(.pw-inspect,.pw-move,.pw-grab,.pw-control)[hidden]{display:none}
+@media(max-width:620px) and (orientation:portrait){.pw-controls{bottom:27%}.pw-inspect,.pw-grab,.pw-move{font-size:11px;padding:2px 4px}}
+@media(prefers-reduced-motion:reduce){.pw-scene-piece .pw-piece{animation:none!important}.pw-touched .pw-scene-piece .pw-piece{opacity:.63}.pw-detail svg g{transition:none!important}}
+
+.debug-voices summary{cursor:pointer;color:#f5dab0;font-weight:650;padding:5px 0}
+.markers .paper-voice i{border-radius:50% 50% 50% 13%;border-color:#d3b28094;box-shadow:0 0 8px #bf875450}
+.markers .paper-voice i::after{width:6px;height:2px;border-radius:0;background:#d3b280b0}
+.pw-paper-photo{filter:brightness(.87) sepia(.12) drop-shadow(3px 5px 6px #15100ddc)}
+.pw-dyed-robe{clip-path:polygon(0 41%,39% 33%,50% 45%,64% 35%,100% 44%,100% 100%,0 100%);filter:sepia(1) saturate(2.15) hue-rotate(330deg) brightness(.62);opacity:.89}

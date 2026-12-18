@@ -7,6 +7,7 @@
  if(!eng){status.textContent='没有读到游戏资料。请重新载入完整版本。';return}
  const $state=()=>eng.state,$room=()=>eng.room();
  const fgLight=window.LingfoForegroundLight?.mount(document,game);
+ const workshop=window.LingfoWorkshop,workshopView=window.LingfoWorkshopView;
  const flags=()=>$state().flags||{};
  const cn=['序','壹','贰','叁','肆','伍'];
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
@@ -225,6 +226,7 @@
    const show=!!p&&p.x>=foot&&p.x<=w-foot&&p.y>=h*.24&&p.y<=block;
    if(n.flat&&show&&!m.route)occupied.push(p);
    b.setAttribute('aria-hidden',String(!show));b.tabIndex=show?0:-1;
+   if(show&&b.classList.contains('workshop-marker'))b.style.setProperty('--pw-size',(Math.min(1.55,zoom)*m.pwSize*(w<640?.74:1)).toFixed(1));
    if(show){b.classList.toggle('caption-above',p.y>block-54);b.style.left=`${p.x}px`;b.style.top=`${p.y}px`}
   }
   light();
@@ -260,11 +262,22 @@
    const u=Number.isFinite(e.u)?e.u:n.flat?fu:e.yaw/360;
    tab.push(marker(e.label||nameOfNode(e.to),e._key||'›',{u,v:e.v??(n.flat?fv:.56)},()=>travel(e),{exit:true,route:e,id:e._eid,blocked:e._blocked}));
   }
-  const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(!!a.trace)-Number(!!b.trace)||Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
+  const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(!!a.workshop)-Number(!!b.workshop)||Number(!!a.trace)-Number(!!b.trace)||Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
   portrayed.forEach((a,i)=>{
    const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i]||[(i%2?1:-1)*(.32+.04*Math.floor((i-6)/2)),.48],base=(n.yaw??180)/360;
    const u=Number.isFinite(a.u)?a.u:(n.flat?.5:base)+at[0]*(n.flat?1:.57);
-   tab.push(marker(a.label,'',{u,v:a.v??at[1]},()=>interact(a),{id:a.id}));
+   const hit=marker(a.label,'',{u,v:a.v??at[1]},()=>interact(a),{id:a.id});
+   const p=workshop?.objects[a.id];
+   if(a.paperNpc)hit.classList.add('paper-voice');
+   if(p&&workshopView){
+    markers.at(-1).pwSize={bamboo:89,sleeve:79,figure:92,lock:84,tag:61}[p.shape]||64;
+    hit.classList.add('workshop-marker');hit.dataset.pw=p.shape;
+    const sprite=make('span','pw-scene-piece');sprite.innerHTML=workshopView.sprite(p.shape);hit.append(sprite);
+    if(p.key==='front_bolt'){
+     const doll=make('span','pw-return-doll');doll.innerHTML=workshopView.sprite('figure');hit.append(doll);
+    }
+   }
+   tab.push(hit);
   });
   markersDOM.replaceChildren(...tab);
   routes.replaceChildren(...exits.map(e=>{
@@ -312,6 +325,7 @@
   if(!reactionTimer)portraitState();
   if(changed)$('actName').textContent=n.chapter||`${cn[Math.max(0,Math.min(5,s.act??0))]}幕 · 夜行`;
   badges();
+  game.dataset.paperTurn=String(n.id==='shop'&&s.visited.shop_aisle&&(s.visits.shop||0)>1||false);
   arrange(n);
   const sig=[roomId,s.vision,...exits.map(e=>`${e._eid}:${e._blocked}`),...acts.map(a=>`${a.id}:${a._blocked}`)].join('|');
   if(force||changed||roomSignature!==sig){roomSignature=sig;drawActions(n)}
@@ -373,11 +387,43 @@
  function interact(a){
   if(!a||travelling||pointerLook.busy())return;
   stopLook();reaction(true,a.kind==='talk'?'倾听':'细察');
+  if(a.workshop&&paperClose(a))return;
   if(a.trace&&traceClose(a))return;
   if(a.physical&&allowed(a)&&physicalClose(a))return;
   const out=eng.interact(a.id);
   response(out,{show:true,action:a});
   if(out?.ok&&!out.dialog&&!$state().ending&&(a.text||a.puzzle||a.choices))openAction(a);
+ }
+ function paperSound(shape){
+  if(rain.paused||!window.AudioContext)return;
+  try{
+   audio??=new AudioContext();if(audio.state==='suspended')void audio.resume().catch(()=>{});
+   const metallic=shape==='bell'||shape==='bolt',freq={bell:617,bolt:246,bamboo:390,cup:354,bowl:248,spool:161}[shape]||93;
+   const dur=shape==='bell'?.46:.25,buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*dur),audio.sampleRate),samples=buffer.getChannelData(0);
+   for(let i=0;i<samples.length;i++){
+    const t=i/audio.sampleRate,env=Math.min(1,t*200)*Math.exp(-t*(metallic?10:21));
+    samples[i]=env*(Math.sin(t*freq*6.283)*.063+(metallic?.029*Math.sin(t*freq*16.9):0)+.040*(Math.random()-.5));
+   }
+   const source=audio.createBufferSource();source.buffer=buffer;source.connect(audio.destination);source.start();
+  }catch{}
+ }
+ function paperClose(a){
+  const p=workshop?.objects[a.id];if(!p||!workshopView)return false;
+  if(p.kind==='ambient'){
+   const hit=markers.find(m=>m.id===a.id)?.el;
+   if(hit){hit.classList.remove('pw-touched');void hit.offsetWidth;hit.classList.add('pw-touched')}
+   paperSound(p.shape);post(p.description);return true;
+  }
+  let exit;const here=$state().room;
+  panel('紙扎鋪 · 實物細察',p.title,parent=>{
+   exit=workshopView.mount(parent,p,{close:()=>dialog.close(),sound:paperSound,solved:!!$state().seen[a.id],taken:!!$state().seen[a.id+'_reward'],
+    command:(mode,value)=>{
+     if($state().room!==here)return null;
+     const result=eng.paperObject(a.id,mode,value);if(result?.ok)render();return result;
+    }});
+   dialog.classList.add('object-scene');
+  });
+  exit.focus({preventScroll:true});return true;
  }
  function traceClose(a){
   const ui=window.LingfoTraceUI,trace=window.LingfoTraces?.clues[a.id];
@@ -522,6 +568,7 @@
     });parent.append(list);
    }
    parent.append(btn(a.puzzle?'暂不解谜':'收起',()=>dialog.close(),'mini secondary'));
+   if(a._f9Voice)parent.append(btn('返回 F9 清单',()=>inspect(true),'mini secondary'));
   });
   dialog.classList.toggle('close-look',a.kind!=='talk'&&a.kind!=='ending');
  }
@@ -782,13 +829,13 @@
   if(!eng.debug.openInvestigation(entry.room,entry.id))return;
   dialog.close();renderingEnding=false;roomId='';render(true);
   const a=$room().actions.find(a=>a.id===entry.id);
-  if(a.trace?traceClose(a):physicalClose(a)){
+  if(a.workshop?paperClose(a):a.trace?traceClose(a):physicalClose(a)){
    const back=btn('返回 F9 清单',inspect,'debug-investigation-back');
    body.querySelector('.os-world')?.append(back);
   }
  }
 
- function inspect(){
+ function inspect(showVoices=false){
   if(!eng.debug.active)return;
   panel('隔离测试 · F9 退出并恢复正式进度','开发者模式',p=>{
    const s=$state();
@@ -799,6 +846,26 @@
     if(!eng.debug.jump(list.value))return;
     dialog.close();renderingEnding=false;roomId='';render(true);
    }),btn('补齐八件随身物品',()=>{eng.debug.provision();render();inspect()}),btn('继续测试',()=>dialog.close(),'mini secondary'));
+   const npcs=eng.debug.conversations(),voice=make('details','debug-catalog debug-voices'),voiceGrid=make('div','debug-investigation-grid');
+   voice.append(make('summary','',`NPC 对话直达 · ${npcs.length} 处`),make('p','','查看对话、选择和触发条件。样板 NPC 可直接试剧情前后两种反应。'));
+   const pretend=(e,mode,label)=>{
+    const go=btn('',()=>{
+     const out=eng.debug.openConversation(e.room,e.id,mode);
+     if(out==='missing')return;
+     dialog.close();renderingEnding=false;roomId='';render(true);
+     const a=$room().actions.find(a=>a.id===e.id);
+     if(out==='locked'){openMessage(e.label,a.hint||'按当前存档，前置条件还没有达成。');body.append(btn('返回 F9 清单',()=>inspect(true),'mini secondary'));}
+     else interact({...a,_f9Voice:true});
+    },'debug-investigation');
+    go.dataset.talk=e.id+(mode?':'+mode:'');
+    go.append(make('strong','',e.label+label),make('small','',e.place));voiceGrid.append(go);
+   };
+   for(const e of npcs.filter(e=>e.sample)){
+    if(e.id==='paper_npc_sun')pretend(e,'before',' · 初见');
+    pretend(e,'after',' · 解谜后');
+   }
+   for(const e of npcs.filter(e=>!e.sample))pretend(e,'',e.available?'':' · 有前置条件');
+   voice.open=showVoices===true;voice.append(voiceGrid);p.append(voice);
    const entries=eng.debug.investigations(),catalog=make('section','debug-catalog');
    catalog.append(make('h3','',`全屏调查直达 · ${entries.length} 处`),make('p','','点击就传送并打开特写。每次重置该物件；不会动正式存档。'));
    const grid=make('div','debug-investigation-grid');

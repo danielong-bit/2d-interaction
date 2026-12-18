@@ -12,7 +12,11 @@
   const owns=(x,k)=>Object.hasOwn(x,k);
   const response=(ok,message='',dialog)=>({ok,message,...(dialog?{dialog}:{})});
   const chapters=root.LingfoActs||[];
-  const data={nodes:Object.fromEntries(chapters.flatMap(c=>c.nodes||[]).map(n=>[n.id,root.LingfoTraces?.actions[n.id]?{...n,actions:[...(n.actions||[]),...root.LingfoTraces.actions[n.id]]}:n])),
+  const nodes=chapters.flatMap(c=>c.nodes||[]).map(n=>{
+    const extra=[...(root.LingfoTraces?.actions[n.id]||[]),...(root.LingfoWorkshop?.actions[n.id]||[])];
+    return [n.id,extra.length?{...n,actions:[...(n.actions||[]),...extra]}:n];
+  });
+  const data={nodes:Object.fromEntries(nodes),
     items:Object.assign({},defaults,...chapters.map(c=>c.items||{})),
     endings:Object.assign({},...chapters.map(c=>c.endings||{}))};
   function fresh(){
@@ -128,7 +132,7 @@
       if(s.ending)return response(false,'这场梦已经结束。');
       const a=action(id);
       if(!a)return response(false,'这里没有可调查的东西。');
-      if(a.trace)return response(true,'',a);
+      if(a.trace||a.workshop)return response(true,'',a);
       if(!allow(a.need))return response(false,a.hint||'线索还不够。');
       if(typeof a.portrait==='string'&&!codex.people[a.portrait]){codex.people[a.portrait]=true;save();}
       const solved=s.seen[a.id]&&(a.kind==='puzzle'||a.once);
@@ -138,13 +142,36 @@
         if(!a.effect){s.seen[a.id]=true;save();}
         return response(true,msg,a.text||a.art?{...a,completed:!!a.effect&&!a.repeat}:undefined);
       }
-      return response(true,'',a);
+      return response(true,'',a.paperNpc?{...a,text:a.lines.find(l=>allow(l.need))?.text||a.text}:a);
     }
     function notePhysical(id){
       const a=action(id),note=a?.physicalNote;
       if(s.ending||!(a?.physical||a?.trace)||!note?.id||!allow(a.need)||(a.trace&&a.puzzle&&!s.seen[id]))return response(false,'还不能辨清这处字迹。');
       if(!s.seen[note.id]){s.seen[note.id]=true;save();}
       return response(true,'已将字迹记入手记。');
+    }
+    function paperObject(id,command,value){
+      const a=action(id),p=root.LingfoWorkshop?.objects[id];
+      if(!a?.workshop||!p||s.ending)return response(false,'物件不在眼前。');
+      if(command==='read'){
+        if(!p.note||p.key==='aisle_effigy'&&!root.LingfoWorkshop.isSilhouette(value?.lamp,value?.pose)||
+           p.key==='work_lock'&&!s.seen[id])return response(false,'还看不清里面的字。');
+        if(!s.seen[p.note.id]){s.seen[p.note.id]=true;save();}
+        return response(true,'已记进手记。');
+      }
+      if(p.key!=='work_lock')return response(false,'这里没有锁。');
+      if(command==='unlock'){
+        if(s.seen[id])return response(true,'活字匣已经打开。');
+        if(!s.seen[root.LingfoWorkshop.id('aisle_effigy')+'_note']||!s.seen[root.LingfoWorkshop.id('work_rubbing')+'_note'])
+          return response(false,'掌心一滑。得先辨清隔间的灯影和案上的残拓。');
+        if(!root.LingfoWorkshop.infer(value,s.seen))return response(false,'字轮回弹。对照「日」的位置，以及影里剩下的笔画。');
+        effect({},id);return response(true,'字轮咔哒一响，匣门弹开。');
+      }
+      const token=id+'_reward';
+      if(command==='take'&&s.seen[id]&&!s.seen[token]){
+        effect({give:['item_lamp_oil']},token);return response(true,'收下压着底单的松脂灯油。');
+      }
+      return response(false,'里面没有可取的东西。');
     }
     function collectTrace(id){
       const a=action(id),lock=root.LingfoTraces?.locks[id],token=id+'_reward';
@@ -223,7 +250,7 @@
         s.vision=!s.vision;if(s.vision){s.flags.spirit_seen=true;adjust(-.4,-.4);}
         save();return response(true,s.vision?'猫瞳里浮出另一座镇。':'灯焰归于暖黄。');
       },
-      tick,cat,notePhysical,collectTrace,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
+      tick,cat,notePhysical,collectTrace,paperObject,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
       setSound(on){s.sound=!!on;save()},
       markIntro(){s.shownIntro=true;save()},
       save};
@@ -250,11 +277,11 @@
     },
     investigations(){
       if(!sandbox)return [];
-      return Object.values(data.nodes).flatMap(n=>(n.actions||[]).filter(a=>a.physical||a.trace).map(a=>({room:n.id,place:n.title,id:a.id,label:a.label,lock:!!a.puzzle})));
+      return Object.values(data.nodes).flatMap(n=>(n.actions||[]).filter(a=>a.physical||a.trace||root.LingfoWorkshop?.objects[a.id]?.kind==='detail').map(a=>({room:n.id,place:n.title,id:a.id,label:a.label,lock:!!a.puzzle})));
     },
     openInvestigation(roomId,id){
       if(!sandbox||!owns(data.nodes,roomId))return false;
-      const a=data.nodes[roomId].actions?.find(a=>a.id===id&&(a.physical||a.trace));
+      const a=data.nodes[roomId].actions?.find(a=>a.id===id&&(a.physical||a.trace||root.LingfoWorkshop?.objects[a.id]?.kind==='detail'));
       if(!a)return false;
       // This shortcut prepares only the isolated rehearsal state.
       const s=sandbox.state;
@@ -263,9 +290,30 @@
         s.flags.paper_lock_open=true;
       }
       debug.jump(roomId);
-      for(const key of [a.id,a.physicalNote?.id,...(a.trace?[id+'_reward']:[])])if(key)delete s.seen[key];
+      for(const key of [a.id,a.physicalNote?.id,...(a.trace||a.workshop?[id+'_reward']:[])])if(key)delete s.seen[key];
       sandbox.save();
       return true;
+    },
+    conversations(){
+      if(!sandbox)return [];
+      return Object.values(data.nodes).flatMap(n=>(n.actions||[]).filter(a=>a.kind==='talk').map(a=>({room:n.id,place:n.title,id:a.id,label:a.label,available:sandbox.allow(a.need),sample:a.paperNpc===true})));
+    },
+    openConversation(roomId,id,mode){
+      if(!sandbox||!owns(data.nodes,roomId))return 'missing';
+      const a=data.nodes[roomId].actions?.find(a=>a.id===id&&a.kind==='talk');if(!a)return 'missing';
+      const s=sandbox.state,workshop=root.LingfoWorkshop;
+      if(workshop&&a.paperNpc&&mode==='before'){
+        for(const key of [workshop.id('front_tag')+'_note',workshop.id('aisle_effigy')+'_note',workshop.id('work_lock')])delete s.seen[key];
+      }
+      if(workshop&&a.paperNpc&&mode==='after'){
+        s.seen[workshop.id('front_tag')+'_note']=true;
+        s.seen[workshop.id('aisle_effigy')+'_note']=true;
+        s.seen[workshop.id('work_lock')]=true;
+        for(const f of ['paper_side_trade','paper_side_mercy','paper_echo_reassured'])delete s.flags[f];
+        for(const key of Object.keys(s.seen))if(key.startsWith(id+'#'))delete s.seen[key];
+      }
+      debug.jump(roomId);
+      return sandbox.allow(a.need)?'ready':'locked';
     },
     provision(){
       if(!sandbox)return;

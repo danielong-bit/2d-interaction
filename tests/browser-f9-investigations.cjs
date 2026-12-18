@@ -11,8 +11,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   const real=await page.evaluate(()=>localStorage.getItem('lingfo-full-campaign-v1'));
   await page.keyboard.press('F9');
   const entries=await page.evaluate(()=>LingfoGame.debug.investigations());
-  assert.equal(entries.length,17);
-  assert.equal(await q('[data-inspect]').count(),17);
+  assert.equal(entries.length,21);
+  assert.equal(await q('[data-inspect]').count(),21);
   for(const e of entries){
    const select=q('[data-inspect="'+e.id+'"]');
    await select.click();
@@ -30,6 +30,6 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await q('#game[data-room=gate]').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('lingfo-full-campaign-v1')),real);
   assert.deepEqual(errors,[]);
-  console.log('All 17 single-click shortcuts tested; locked drawer repeatable and live save unchanged.');
+  console.log('All 21 single-click shortcuts tested; locked drawer repeatable and live save unchanged.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

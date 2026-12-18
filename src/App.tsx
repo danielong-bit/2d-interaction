@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-const gameUrl = `${import.meta.env.BASE_URL}ghost-bridge/index.html?v=20261218-f9inspect`;
+const gameUrl = `${import.meta.env.BASE_URL}ghost-bridge/index.html?v=20261218-paperroom`;
 
 export default function App() {
   return (
