@@ -8,12 +8,21 @@
 - 手记和灵视可随时打开。已有二维试玩存档会继续读取，三维版存档不共用。
 - 桥心使用一张环绕图，通过 Canvas 2D 作透视显示，不是实时建模。其他地点仍是独立画面。所有场景素材为本样本制作，未使用参考游戏的原素材。
 
-## 运行与测试
+## 在 Google AI Studio 预览
 
-电脑离线试玩：解压后打开 `dist/index.html`。如果浏览器限制本地文件存档，可在项目目录运行 `python -m http.server 8080 --directory dist`，再访问 `http://localhost:8080`。也可直接部署整个 `dist/` 到静态站点。
+将此 GitHub 仓库的 `main` 导入 AI Studio 的 Build 工作区；如果工作区已打开旧版本，先通过 GitHub 同步获取最新提交，再打开 **Preview（预览）**。根页面会直接显示鬼桥试玩，不需要在地址栏手动输入 `/dist`，也不需要 Gemini 密钥、后端或额外部署。
 
-运行 `node --test tests/*.test.cjs` 验证行走、谜题、存档迁移与环景边界。
+## 本地运行与部署
 
-## 与仓库根目录的 Vite 项目并存
+```sh
+npm install
+npm run dev
+```
 
-根目录的 `index.html`、`src/` 和 `npm run dev` 属于后来加入的 Vite 项目。鬼桥试玩的入口是 `dist/index.html`，可按上面的方式独立运行，不需要 Gemini 密钥或 npm 依赖。若要构建根目录项目，请使用 `npm run build -- --outDir build`，不要把构建输出写到鬼桥所在的 `dist/`。也不要运行会清空 `dist/` 的 `npm run clean`。
+打开终端里的 Vite 地址即可。`npm run build` 生成可部署的 `dist/`；`npm run preview` 可先查看生产构建。游戏的源码与素材始终保存在 `public/ghost-bridge/`，不会被 Vite 构建或 `npm run clean` 删除。部署在子路径时也可设置 Vite 的 `base`。
+
+如只想离线游玩，可直接打开 `public/ghost-bridge/index.html`，无需 npm。如果浏览器限制 `file://` 存档，运行 `python -m http.server 8080 --directory public/ghost-bridge` 后访问 `http://localhost:8080`。游戏继续使用原有的二维试玩存档键；同源下从旧入口迁移仍可读取，换网站或浏览器不会自动同步旧档。
+
+## 验证
+
+运行 `npm run lint`、`npm run build` 和 `node --test tests/*.test.cjs`。测试覆盖行走、谜题、存档迁移及环景边界。

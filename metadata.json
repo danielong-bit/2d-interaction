@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "明灯传·极乐之梦｜鬼桥环景试玩",
+  "description": "灵佛镇独立的 2D 第一人称探索试玩，含鬼桥 360° 环景与迎亲帖线索。",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

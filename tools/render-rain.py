@@ -38,6 +38,6 @@ with wave.open(data, 'wb') as wav:
     wav.setparams((2, 2, rate, 0, 'NONE', 'not compressed'))
     wav.writeframes((np.clip(out,-.9,.9)*32767).astype('<i2').tobytes())
 
-base = Path(__file__).resolve().parents[1] / 'dist' / 'art'
+base = Path(__file__).resolve().parents[1] / 'public' / 'ghost-bridge' / 'art'
 base.mkdir(parents=True,exist_ok=True)
 subprocess.run(['ffmpeg','-v','error','-y','-i','pipe:0','-c:a','libvorbis','-q:a','3',str(base/'rain.ogg')],input=data.getvalue(),check=True)
