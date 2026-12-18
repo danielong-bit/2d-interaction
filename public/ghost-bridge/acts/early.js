@@ -236,7 +236,7 @@
   pier_ticket_copy:[.46,.646],pier_lantern:[.68,.684]
  });
  room('street').fromYaw={gate:180,street_north:1,shop_gate:323,bridge:105};
- room('street_north').fromYaw={street:161,temple:2,school:257,alley:32};
+ room('street_north').fromYaw={street:180,temple:170,school:113,alley:219};
  room('shop_gate').fromYaw={street:180,shop:317,bridge:38,lin:315,pier:180};
  Object.assign(room('shop_gate').actions.find(a=>a.id==='shop_threshold'),{detailU:.508,detailV:.716});
  room('shop').indoor=true;

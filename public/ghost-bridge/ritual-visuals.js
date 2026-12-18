@@ -34,7 +34,7 @@
    },form==='cabinet'?630:570);
  }
  const dolls=new WeakMap();
- function apparition({node,state,view,pan,yaw,tilt,w,h,zoom=1,flatX=0,flatY=0,iw=1600,ih=900}){
+ function apparition({node,state,view,pan,yaw,tilt,w,h,zoom=1,flatX=0,flatY=0,imageFrame,iw=1600,ih=900}){
   if(!view)return;
   let doll=dolls.get(view);
   const cfg=node?.apparition,count=state?.visits?.[node?.id]||1,points=cfg?.points;
@@ -49,8 +49,8 @@
   // Persistent deterministic repositioning on actual arrivals, never while the player is watching.
   const c=points[(count-1)%points.length],v=c.v??.60;
   const k=zoom*Math.max(w*1.06/(iw||1600),h*1.06/(ih||900)), fw=k*(iw||1600),fh=k*(ih||900);
-  const p=node.flat?{x:(w-fw)/2+fw*c.u+flatX,y:(h-fh)/2+fh*v+flatY}:pan?.point(c.u,v,yaw,tilt,w,h,zoom);
-  if(!p||p.y<h*.16||p.y>h*.88){doll.hidden=true;return;}
+  const p=imageFrame?{x:imageFrame.x+imageFrame.width*c.u,y:imageFrame.y+imageFrame.height*v}:node.flat?{x:(w-fw)/2+fw*c.u+flatX,y:(h-fh)/2+fh*v+flatY}:pan?.point(c.u,v,yaw,tilt,w,h,zoom);
+  if(!p||p.x<-w*.1||p.x>w*1.1||p.y<h*.16||p.y>h*.88){doll.hidden=true;return;}
   doll.hidden=false;doll.style.left=p.x+'px';doll.style.top=p.y+'px';
   doll.style.height=Math.max(52,Math.round(h*(c.scale||.17)*zoom))+'px';
   doll.style.opacity=String(c.opacity??(count===1?.68:.49));

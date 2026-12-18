@@ -43,8 +43,26 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await page.setViewportSize({width:390,height:844});
   const r=await q('#nearbyGuide').boundingBox();assert.ok(r.x>235&&r.x+r.width<=390);
   const z=await q('.zoom-control').boundingBox();assert.ok(z.x+z.width<=r.x||z.y+z.height<=r.y||z.y>=r.y+r.height,'map and zoom must not overlap');
+  await page.setViewportSize({width:1366,height:768});
+  await q('#nearbyGuide [data-head=street_north]').click();
+  await q('.exit.is-lit[data-target=street_north]').waitFor();
+  await page.keyboard.press('w');
+  await q('#game[data-room=street_north][data-camera=band]').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#sceneArt').src.endsWith('/street-north.webp'));
+  assert.equal(await q('#panorama').isVisible(),false);
+  await page.keyboard.press('ArrowRight');
+  assert.ok(Number(await q('#view').getAttribute('data-yaw'))>180);
+  await q('#nearbyGuide [data-head=alley]').click();
+  await q('.exit.is-lit[data-target=alley]').waitFor();
+  await page.keyboard.press('d');
+  await q('#game[data-room=alley][data-camera=band]').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#sceneArt').src.endsWith('/alley.webp'));
+  for(let i=0;i<12;i++)await page.keyboard.press('ArrowRight');
+  assert.equal(await q('#view').getAttribute('data-yaw'),'270.0');
+  await q('[data-target=alley_lamp][aria-hidden=false]').waitFor();
+  assert.equal(await q('#panorama').isVisible(),false);
   if(process.env.NAV_SHOT)await page.screenshot({path:process.env.NAV_SHOT});
   assert.deepEqual(errors,[]);
-  console.log('Local map, staged hints, no teleport, 180° endpoints, 360° street, crisp fixed hall, live close-up and mobile fit.');
+  console.log('Local map, staged hints, no teleport, 180° endpoints, sole 360° crossroads, bounded north street and alley, crisp fixed hall, live close-up and mobile fit.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

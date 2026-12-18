@@ -1,17 +1,22 @@
 (function(root){
  'use strict';
- const full=new Set(['street','street_north','alley']);
- const band=new Set(['gate','shop_gate','shop','bridge','pier','grave']);
+ const full=new Set(['street']);
+ const band=new Set(['gate','street_north','alley','shop_gate','shop','bridge','pier','grave']);
  const titles={gate:'入镇牌坊',street:'十字路口',street_north:'大街北口',alley:'暗墙小巷',doctor:'百草堂',lin:'林家门廊',lin_hall:'喜堂',lin_bedroom:'旧卧房',lin_altar:'林家祖龛',shop_gate:'纸扎铺外',shop:'纸扎铺前堂',shop_counter:'前柜',shop_aisle:'走纸隔间',shop_work:'工作台',shop_loft:'纸人阁楼',shop_shrine:'无面神龛',pier:'渡口',pier_booth:'售票亭',school:'古镇学校',school_class:'旧教室',school_archive:'档案房',house:'荒藤老宅',house_hall:'荒藤中堂',house_sutra:'符经暗室',house_study:'智净书案',bridge:'东石拱桥',grave:'乱葬岗',grave_lanterns:'无名碑林',grave_mortuary:'旧义庄',temple:'北坡山门',temple_censer:'香炉内院',temple_side:'罗汉偏殿',temple_well:'后院古井',hall:'大雄宝殿'};
  const mode=id=>full.has(id)?'street':band.has(id)?'band':'fixed';
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
  const wrap=(value)=>((value%360)+360)%360;
  const saveYaw=(id,value)=>mode(id)==='street'?wrap(value):mode(id)==='band'?clamp(value,90,270):180;
  // Direct image framing. Keep projection and painted background in the exact
- // same coordinate system; no longitude strip sampling outside the streets.
+ // same coordinate system; no longitude strip sampling outside the crossroads.
  function frame(id,w,h,iw,ih,zoom,yaw){
-  const banded=mode(id)==='band',padding=banded?1.29:1.06;
-  const factor=zoom*Math.max(w*padding/iw,h*padding/ih),width=iw*factor,height=ih*factor;
+  const banded=mode(id)==='band';
+  // Fit the artwork at native proportions. Ultra-wide screens still need a
+  // small horizontal gutter to make the bounded look meaningful.
+  // The 4K paper-shop interior retains its authored close framing so
+  // the workbench exit and the foreground latch never compete for a click.
+  const interior=id==='shop',xPad=interior?1.29:banded?1.14:1.06,yPad=interior?1.29:banded?1:1.06;
+  const factor=zoom*Math.max(w*xPad/iw,h*yPad/ih),width=iw*factor,height=ih*factor;
   const x=(w-width)*.5-(banded?(saveYaw(id,yaw)-180)/90:0)*Math.max(0,(width-w)*.5);
   return {x,y:(h-height)*.5,width,height};
  }

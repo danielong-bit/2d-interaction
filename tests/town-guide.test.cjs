@@ -1,14 +1,15 @@
 const t=require('node:test'),a=require('node:assert/strict');
 const {runInNewContext}=require('node:vm'),{readFileSync}=require('node:fs'),c={};
 runInNewContext(readFileSync(require('node:path').join(__dirname,'../public/ghost-bridge/town-guide.js'),'utf8'),c);const p=c.LingfoTownGuide;
-t('only streets wrap; bounded scenery slides across native image without sampling a 360 panorama',()=>{
- a.equal(p.mode('street'),'street');a.equal(p.mode('alley'),'street');
+t('only the crossroads wraps; bounded scenery slides across native image without sampling a 360 panorama',()=>{
+ a.equal(p.mode('street'),'street');a.equal(p.mode('alley'),'band');a.equal(p.mode('street_north'),'band');
+ a.deepEqual(Object.keys(p.titles).filter(id=>p.mode(id)==='street'),['street']);
  a.equal(p.mode('shop_gate'),'band');a.equal(p.mode('bridge'),'band');a.equal(p.mode('hall'),'fixed');
  a.equal(p.saveYaw('shop_gate',720),270);a.equal(p.saveYaw('shop_gate',0),90);
  a.equal(p.saveYaw('street',375),15);a.equal(p.saveYaw('hall',270),180);
  const l=p.frame('shop_gate',1280,800,1774,887,1,90),middle=p.frame('shop_gate',1280,800,1774,887,1,180),r=p.frame('shop_gate',1280,800,1774,887,1,270);
  a.equal(l.x,0);a.equal(r.x+r.width,1280);a.ok(r.x<middle.x&&middle.x<l.x);
- a.ok(l.height>=800&&r.width>=1280);
+ a.equal(l.height,800);a.ok(r.width>=1280);
 });
 t('nearby map is immediate authored exits; route finding avoids locked rooms',()=>{
  const nodes={entry:{exits:[{key:'w',to:'hall',need:'closed'},{key:'d',to:'lane'}]},lane:{exits:[{key:'a',to:'hall'}]},hall:{exits:[]}};

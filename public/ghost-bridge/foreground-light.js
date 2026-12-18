@@ -24,7 +24,8 @@
   return {exp,white,luma:l,warm,sat:vision?.63:.76+level*.13};
  }
  function uv(x,y,f){
-  const {w,h,flat,zoom=1,yaw,tilt,pan,iw,ih,flatX=0,flatY=0}=f;
+  const {w,h,flat,zoom=1,yaw,tilt,pan,imageFrame,iw,ih,flatX=0,flatY=0}=f;
+  if(imageFrame)return [clamp((x*w-imageFrame.x)/imageFrame.width,.025,.975),clamp((y*h-imageFrame.y)/imageFrame.height,.025,.975)];
   if(flat){
    const scale=Math.max(w*1.06/iw,h*1.06/ih)*zoom,dx=iw*scale,dy=ih*scale;
    return [clamp((x*w-(w-dx)*.5-flatX)/dx,.025,.975),clamp((y*h-(h-dy)*.5-flatY)/dy,.025,.975)];
@@ -74,7 +75,7 @@
    apply(active);raf=root.requestAnimationFrame(blend);
   }
   function sync(frame){
-   const {source,w,h,flat,heading,tilt,zoom,pan,flatX,flatY,n,vision}=frame;
+   const {source,w,h,flat,heading,tilt,zoom,pan,imageFrame,flatX,flatY,n,vision}=frame;
    if(!source?.naturalWidth||!source.naturalHeight||!w||!h)return;
    const now=root.performance.now(),key=[source.src,n?.id,vision,Math.round(heading/4),Math.round(tilt/3),Math.round(zoom*12),Math.round(flatX/36),Math.round(flatY/36),Math.round(w/h*5)].join('|');
    if(key===signature){root.clearTimeout(retry);retry=0;queued=null;return;}
@@ -88,7 +89,7 @@
    let mean=n?.indoor||flat?[49,43,36]:[55,58,63];
    if(ctx&&!inaccessible.has(source))try{
     for(const [i,[x,y]] of taps.entries()){
-     const [u,v]=uv(x,y,{w,h,flat,yaw:heading,tilt,zoom,pan,iw,ih,flatX,flatY});
+     const [u,v]=uv(x,y,{w,h,flat,yaw:heading,tilt,zoom,pan,imageFrame,iw,ih,flatX,flatY});
      const sw=Math.max(5,Math.round(iw*(flat?.045:.022)/zoom)),sh=Math.max(5,Math.round(ih*.047/zoom));
      ctx.drawImage(source,clamp(u*iw-sw/2,0,iw-sw),clamp(v*ih-sh/2,0,ih-sh),sw,sh,i*3,0,3,3);
     }
