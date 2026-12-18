@@ -49,6 +49,15 @@ async function play(browser,url,kind){
    const {a}=step;
    await q('#hotspotActions button').filter({hasText:a.label}).first().click();
    await q('#panel[open]').waitFor();
+   if(a.physical){
+    const inspect=q('#panel.object-scene');
+    await inspect.waitFor({state:'visible'});
+    await inspect.locator('.os-lift').click();
+    const claim=inspect.locator('.os-take');
+    if(await claim.isVisible())await claim.click();
+    await inspect.locator('.os-exit').click();await q('#panel[open]').waitFor({state:'hidden'});
+    actions++;return;
+   }
    const puzzle=a.puzzle;
    if(puzzle){
     puzzles++;

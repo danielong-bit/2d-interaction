@@ -12,7 +12,7 @@
   const owns=(x,k)=>Object.hasOwn(x,k);
   const response=(ok,message='',dialog)=>({ok,message,...(dialog?{dialog}:{})});
   const chapters=root.LingfoActs||[];
-  const data={nodes:Object.fromEntries(chapters.flatMap(c=>c.nodes||[]).map(n=>[n.id,n])),
+  const data={nodes:Object.fromEntries(chapters.flatMap(c=>c.nodes||[]).map(n=>[n.id,root.LingfoTraces?.actions[n.id]?{...n,actions:[...(n.actions||[]),...root.LingfoTraces.actions[n.id]]}:n])),
     items:Object.assign({},defaults,...chapters.map(c=>c.items||{})),
     endings:Object.assign({},...chapters.map(c=>c.endings||{}))};
   function fresh(){
@@ -128,6 +128,7 @@
       if(s.ending)return response(false,'这场梦已经结束。');
       const a=action(id);
       if(!a)return response(false,'这里没有可调查的东西。');
+      if(a.trace)return response(true,'',a);
       if(!allow(a.need))return response(false,a.hint||'线索还不够。');
       if(typeof a.portrait==='string'&&!codex.people[a.portrait]){codex.people[a.portrait]=true;save();}
       const solved=s.seen[a.id]&&(a.kind==='puzzle'||a.once);
@@ -138,6 +139,17 @@
         return response(true,msg,a.text||a.art?{...a,completed:!!a.effect&&!a.repeat}:undefined);
       }
       return response(true,'',a);
+    }
+    function notePhysical(id){
+      const a=action(id),note=a?.physicalNote;
+      if(s.ending||!(a?.physical||a?.trace)||!note?.id||!allow(a.need)||(a.trace&&a.puzzle&&!s.seen[id]))return response(false,'还不能辨清这处字迹。');
+      if(!s.seen[note.id]){s.seen[note.id]=true;save();}
+      return response(true,'已将字迹记入手记。');
+    }
+    function collectTrace(id){
+      const a=action(id),lock=root.LingfoTraces?.locks[id],token=id+'_reward';
+      if(s.ending||!a?.trace||!lock||!s.seen[id]||s.seen[token])return response(false,'匣里没有可拿的东西。');
+      return response(true,effect({give:[lock.item],notice:'已收下 '+data.items[lock.item]+'。'},token));
     }
     function ending(intent){
       const k=(intent==='stay'||s.yang<=0||s.sanity<=0)?'bad':intent==='break'&&
@@ -211,7 +223,7 @@
         s.vision=!s.vision;if(s.vision){s.flags.spirit_seen=true;adjust(-.4,-.4);}
         save();return response(true,s.vision?'猫瞳里浮出另一座镇。':'灯焰归于暖黄。');
       },
-      tick,cat,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
+      tick,cat,notePhysical,collectTrace,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
       setSound(on){s.sound=!!on;save()},
       markIntro(){s.shownIntro=true;save()},
       save};

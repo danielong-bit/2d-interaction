@@ -260,7 +260,7 @@
    const u=Number.isFinite(e.u)?e.u:n.flat?fu:e.yaw/360;
    tab.push(marker(e.label||nameOfNode(e.to),e._key||'›',{u,v:e.v??(n.flat?fv:.56)},()=>travel(e),{exit:true,route:e,id:e._eid,blocked:e._blocked}));
   }
-  const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
+  const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(!!a.trace)-Number(!!b.trace)||Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
   portrayed.forEach((a,i)=>{
    const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i]||[(i%2?1:-1)*(.32+.04*Math.floor((i-6)/2)),.48],base=(n.yaw??180)/360;
    const u=Number.isFinite(a.u)?a.u:(n.flat?.5:base)+at[0]*(n.flat?1:.57);
@@ -373,9 +373,43 @@
  function interact(a){
   if(!a||travelling||pointerLook.busy())return;
   stopLook();reaction(true,a.kind==='talk'?'倾听':'细察');
+  if(a.trace&&traceClose(a))return;
+  if(a.physical&&allowed(a)&&physicalClose(a))return;
   const out=eng.interact(a.id);
   response(out,{show:true,action:a});
   if(out?.ok&&!out.dialog&&!$state().ending&&(a.text||a.puzzle||a.choices))openAction(a);
+ }
+ function traceClose(a){
+  const ui=window.LingfoTraceUI,trace=window.LingfoTraces?.clues[a.id];
+  if(!ui||!trace)return false;
+  const same=$state().room;
+  let mounted;
+  panel('移近細察 · 左鍵調查',trace.title,parent=>{
+   mounted=ui.mount(parent,trace,{onClose:()=>dialog.close(),solved:!!$state().seen[a.id],taken:!!$state().seen[a.id+'_reward'],
+    read:()=>same===$state().room&&eng.notePhysical(a.id).ok,
+    solve:values=>{if(same!==$state().room)return null;const out=eng.answer(a.id,values);render();return out},
+    take:()=>{if(same!==$state().room)return false;const out=eng.collectTrace(a.id);response(out);return out.ok}});
+   dialog.classList.add('object-scene');
+  });
+  mounted.focus();return true;
+ }
+ function physicalClose(a){
+  const api=window.LingfoObjectScenes,spec=api?.scenes?.[a.physical];
+  if(!spec||!window.LingfoObjectArt)return false;
+  let scene=null;
+  panel('移近細察 · 左鍵調查',spec.title,parent=>{
+   const here=$state().room;
+   scene=api.mount(parent,{action:a,already:!!$state().seen?.[a.id],reduced,doc:document,onClose:()=>dialog.close(),
+    collect:()=>{
+     if($state().room!==here||!allowed(a))return false;
+     const out=eng.interact(a.id);if(!out?.ok)return false;
+     overlay?.observe?.(out.dialog||a);response(out);return true;
+    },
+    onRead:()=>{if($state().room!==here)return;const result=eng.notePhysical?.(a.id);if(result?.ok)post(result.message);}});
+   if(scene)dialog.classList.add('object-scene');
+  });
+  if(!scene){if(dialog.open)dialog.close();return false}
+  scene.exit.focus({preventScroll:true});return true;
  }
  function panel(kicker,title,fill){
   stopLook();access.open=false;
@@ -383,7 +417,7 @@
   const bag=kicker.startsWith('朱袋');
   dialog.classList.toggle('field-bag',bag);game.classList.toggle('packing',bag);
   if(!dialog.open)focusBefore=document.activeElement;
-  ++popupRevision;dialog.classList.remove('close-look');
+  ++popupRevision;dialog.classList.remove('close-look','object-scene');
   dialog.classList.toggle('cutscene',kicker==='明灯传 · 结局'||kicker==='序幕 · 零点末班车');
   $('panelKicker').textContent=kicker||'';$('panelTitle').textContent=title||'调查';body.replaceChildren();
   fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;light();
@@ -566,6 +600,7 @@
   const current=Object.entries(s.memories);
   for(const [id,m] of current)add('今夜 · 烟火志',m.title||id,m.text||m);
   for(const n of Object.values(eng.data.nodes))for(const a of n.actions||[]){
+   if(a.physicalNote&&s.seen[a.physicalNote.id])add(n.title,a.physicalNote.title,a.physicalNote.text);
    if(!s.seen[a.id]||a.kind!=='read'||a.effect?.memory||!a.text)continue;
    add(n.title,a.label||a.title||'物件线索',a.text);
   }
@@ -672,7 +707,7 @@
  $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
  $('journal').onclick=$('heroReaction').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',()=>{if(access.open)stopLook();schedule()});
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.classList.remove('field-bag','notebook');game.classList.remove('packing');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.classList.remove('field-bag','notebook','object-scene');game.classList.remove('packing');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
  function changeZoom(value){
   if(dialog.open||!window.LingfoBoot?.active||overlay?.holdingMap?.())return;

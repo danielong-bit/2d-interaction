@@ -172,6 +172,7 @@
       exits:[x('s','temple','退出大殿，回山门')],
       actions:[
         use('hall_wake','亮出裂纹牌位，照进佛龛','牌位背面自己的名字松脱，落地没有声。金箔皱裂，无数合掌的影子一起伸长。帘后一声极轻：「是你来接我，还是我终于接到你？」',{flags:['hall_wake'],sanity:-4},[I('item_buddha_key'),I('item_cracked_tablet'),'vision'],'hall.webp'),
+        {...read('hall_cushion_hidden','俯身查看佛像下的空蒲团','油纸包里裹着一瓶可补阳火的灯油。蒲团失了重量，像从来没有人跪过。',{give:['item_lamp_oil'],notice:'已收下一小瓶松脂灯油。'}),physical:'cushion',once:true,u:.48,v:.607,physicalNote:{id:'hall_cushion_note',title:'油纸包上的朱批',text:'先挡湿门槛，再按住柱根，最后封蒲团。朱砂沿三处压痕一路向里渗。'}},
         read('hall_anchor_clue','观察三处被缝住的投影','柱根拖着灰，门槛淌着水，空蒲团边一片不肯落地的金。三个影都朝佛龛倒爬。符先拦进门的，再拦立柱，最后封正在跪的。',{},[F('hall_wake'),'vision'],'hall.webp'),
         solve('hall_holdfast','第一仪 · 止回声三锚','贴封时从门口开始；柱影稳定才可封最后一只座位。','sequence',
           [opt('post','立柱根'),opt('seat','空蒲团影'),opt('sill','湿门槛')],['sill','post','seat'],{flags:['hall_threads'],notice:'堆叠的影子贴地退去，露出三尊纸替。'},[F('hall_wake'),I('item_cinnabar_talisman'),'vision'],'门槛带来回声，立柱承住它，座位最后才坐满。','hall.webp'),

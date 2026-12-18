@@ -26,5 +26,5 @@ def package(name,entries):
         print(name,len(z.namelist()),path.stat().st_size,sha256(path.read_bytes()).hexdigest())
 
 package('Lingfo-Ledger-Play.zip',[(play,play),(root/'开始前请读.txt',root)])
-items=['.gitignore','README.md','开始前请读.txt','验收记录.md','index.html','metadata.json','package.json','package-lock.json','tsconfig.json','vite.config.ts','public','source-art','src','tools','tests']
+items=['.gitignore','README.md','开始前请读.txt','验收记录.md','index.html','metadata.json','package.json','package-lock.json','tsconfig.json','vite.config.ts','public','source-art','src','docs','tools','tests']
 package('Lingfo-Ledger-Source.zip',[(root/f,root) for f in items])

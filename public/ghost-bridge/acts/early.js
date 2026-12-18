@@ -98,7 +98,8 @@
    ex('d','lin_hall','回到喜堂'),ex('w','lin_altar','沿屏风到供桌')
   ],[
    read('lin_mirror','拨正旧铜镜','铜镜上映出四只香碗，雨居最早，灯的底座贴着第二道白蜡。余下两碗一刻“友”，一刻“安”；安的一只已经熄透。',{art:MIRROR,once:true,effect:{flags:['lin_mirror_seen']}}),
-   read('lin_ribbon','打开柜屉里的红帕','红帕绣着“阿宝”。玄猫卧在红帕边，没有像平时一样去抓它。很久以前，也有人答应过不把孩子留在这里。',{art:MIRROR})
+   read('lin_ribbon','打开柜屉里的红帕','红帕绣着“阿宝”。玄猫卧在红帕边，没有像平时一样去抓它。很久以前，也有人答应过不把孩子留在这里。',{art:MIRROR}),
+   read('lin_bed_hidden','走近旧床，看看绣枕','枕下有一包止血散，床板背面留着另半段祖龛旧规。',{physical:'bed',once:true,u:.67,v:.60,effect:{give:['item_healing_powder'],notice:'止血散入手。'},physicalNote:{id:'lin_bed_words',title:'床板背面的字',text:'雨先湿瓦，灯方可点。字迹和喜堂供席下的木牌出自同一只手。'}})
   ]),
   flat('lin_altar','林家 · 祖先牌位供桌','四块枣木牌位有新挪动过的印子。',ALTAR,[
    ex('s','lin_hall','返回喜堂'),ex('a','lin_bedroom','返回旧卧房')
@@ -126,7 +127,7 @@
   flat('shop_counter','紙扎鋪 · 前柜抽屉','朝外侧的小柜是给客人递东西的；抽屉只开到手掌宽。','close-early.webp',[
    ex('d','shop','回前堂中央'),ex('w','shop_work','沿柜后绕到工作台',shopDepth,shopDoor)
   ],[
-   read('shop_counter_drawer','轻拉柜台零钱抽屉','一只已经擦亮的铜钱压着空白收条。谁在上面写名字，纸人就会到谁家门口。你把收条留在抽屉里。',{art:CABINET,ritual:'cabinet',once:true,effect:{give:['item_copper'],notice:'从柜中找到一枚可换补给的旧铜钱。'}}),
+   read('shop_counter_drawer','轻拉柜台零钱抽屉','一只已经擦亮的铜钱压着空白收条。谁在上面写名字，纸人就会到谁家门口。你把收条留在抽屉里。',{art:CABINET,ritual:'cabinet',physical:'counter',once:true,physicalNote:{id:'counter_receipt',title:'空白收条',text:'抬头没有名字，末尾写着：谁填名，纸人便送谁家。'},effect:{give:['item_copper'],notice:'从柜中找到一枚可换补给的旧铜钱。'}}),
    read('shop_counter_tools','查看卸下来的木衣架','木衣架腰侧打了红结，正中压着一颗只印了半个“替”字的纸纽。内侧的折痕常被人摸，外面却还干净。',{art:ART})
   ]),
   flat('shop_aisle','紙扎鋪 · 走纸隔间','架上每件纸衣背后都有一根黑竹撑，只有红衣下面留着一个空钩。','close-cabinet.webp',[
@@ -150,7 +151,7 @@
   flat('shop_shrine','紙扎鋪 · 无面神龛','黑木柜最细一道缝，夹着一条没有剪断的牵线。',CABINET,[
    ex('s','shop_work','回工作台'),ex('a','shop_loft','回阁楼')
   ],[
-   use('shop_drawer','拉开神龛下的木暗屉','铁钥碰在雕花木沿上，发出从学堂传来的铃声。朱砂黄符底下还有一张薄纸，写着“放学后，后铁门见”。',{art:CABINET,ritual:'cabinet',need:['flag:paper_lock_open'],hint:'用五印阵开暗屉，或找掌柜借到朱砂针并割断名契。',once:true,effect:{give:['item_rusty_iron_key','item_cinnabar_talisman'],act:3,flags:['shop_done'],notice:'铁钥、黄符入手。第三幕：校园残响。'}}),
+   use('shop_drawer','拉开神龛下的木暗屉','铁钥碰在雕花木沿上，发出从学堂传来的铃声。朱砂黄符底下还有一张薄纸，写着“放学后，后铁门见”。',{art:CABINET,ritual:'cabinet',physical:'shrine',physicalNote:{id:'shrine_drawer_words',title:'抽屉后壁的字',text:'放学后，后铁门见。红褐笔画渗进木头，旁边另画着一枚缺口铁钥。'},need:['flag:paper_lock_open'],hint:'用五印阵开暗屉，或找掌柜借到朱砂针并割断名契。',once:true,effect:{give:['item_rusty_iron_key','item_cinnabar_talisman'],act:3,flags:['shop_done'],notice:'铁钥、黄符入手。第三幕：校园残响。'}}),
    read('shrine_incense','看神龛上熄了的香','无面像下面的第一柱香没有点过。谁把愿写在上面，谁的名字就会最先见到火。',{art:CABINET})
   ]),
   {id:'pier',title:'青雾渡口',desc:'乌篷船绳打了三个结。船夫抬头，不问你要去哪，只问你等谁。',art:'pier.webp',exits:[

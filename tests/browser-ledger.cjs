@@ -30,7 +30,7 @@ if(shots)require('node:fs').mkdirSync(shots,{recursive:true});
   assert.equal(await evaluate(()=>LingfoGame.debug.active),true);
   await evaluate(()=>{window.walkLog=[];document.addEventListener('animationstart',e=>{if(e.animationName==='wet-stone')window.walkLog.push(e.animationName)})});
   await click('#sceneAccess summary');await click('[data-route=shop_counter]');await vis(sign('shop_counter'));await key('a');await room('shop_counter');
-  await use('轻拉柜台零钱抽屉');await wait(270);await close();assert.deepEqual(await evaluate(()=>window.walkLog),[]);
+  await use('轻拉柜台零钱抽屉');await vis('#panel.object-scene');await click('.os-lift');if(await q('.os-take').isVisible())await click('.os-take');await click('.os-exit');await closed();assert.deepEqual(await evaluate(()=>window.walkLog),[]);
   console.log('Cabinet route and drawer investigation without walking PASS');
   await key('6');await vis('.loose');await wait(210);await shot('provision');
   assert.equal(await q('.loose').count(),8);

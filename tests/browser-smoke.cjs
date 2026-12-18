@@ -197,7 +197,7 @@ async function scenario(browser,url,mode,width,height){
    const before=await fixed();await middle();await rotate(1000,302);await p.mouse.down({button:'right'});await rotate(240,341);await p.mouse.up({button:'right'});await kb('ArrowLeft');
    assert.deepEqual(await fixed(),before);assert.equal(await q('#view.free-look').count(),0);assert.ok(!await q('.look-sign').isVisible());
    await show(sign('shop'));await click('#zoomIn');await show('#view[data-zoom="1.25"]');
-   await click(mark('shop_counter_drawer'));await show('.ritual-cabinet.unseal');await wait(670);await shot('open');await close();
+   await click(mark('shop_counter_drawer'));await show('#panel.object-scene');await click('.os-lift');if(await q('.os-take').isVisible())await click('.os-take');await show('.os-world[data-taken=true]');await shot('open');await click('.os-exit');await closed();
    await go('d','shop');await go('s','shop_gate');
    await click('#sceneAccess summary');await click('#lookCenter');await click('#sceneAccess summary');await wait(390);
    assert.equal(await q('.wandering-effigy').getAttribute('data-visit'),'2');await shot('return');
