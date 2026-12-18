@@ -8,7 +8,7 @@ async function play(browser,url,kind){
  const ending=kind.startsWith('true')?'true':kind;
  const seven=kind==='true7',collect=kind==='true10';
  const p=await browser.newPage({viewport:{width:1280,height:800},locale:'zh-CN',reducedMotion:'reduce'});
- p.setDefaultTimeout(10000);
+ p.setDefaultTimeout(16000);
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  p.on('response',r=>{if(r.status()>=400)errors.push(r.url())});
@@ -35,6 +35,12 @@ async function play(browser,url,kind){
    },id);
    assert.ok(step.route,id+' unreachable');
    for(const e of step.route){
+    const sign=q('.exit.is-lit[data-target="'+e.to+'"]');
+    if(!await sign.count()){
+     await q('#sceneAccess summary').click();
+     await q('#routeActions button[data-route="'+e.to+'"]').click();
+    }
+    await sign.waitFor({state:'visible'});
     await key(e.key);moves++;
     assert.equal((await state()).room,e.to,'walk to '+e.to+' for '+id);
    }

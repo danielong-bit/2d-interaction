@@ -103,7 +103,7 @@
    if(!eng.state.items?.[id])return inventory();
    const kind=eng.isConsumable?.(id)?'补给':equipment.has(id)?'装备':'调查物件';
    pane('朱袋 · 随身物件',name(id),el=>{
-    const it=eng.data.items[id],visual=h('div','folio-relic');visual.append(icon(itemGlyph(id)),h('span','',kind));el.append(visual);
+    const it=eng.data.items[id],visual=h('div','folio-relic');visual.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('span','',kind));el.append(visual);
     if(typeof it==='object'&&it.desc)el.append(h('p','folio-muted',it.desc));
     if(kind!=='调查物件')el.append(btn(kind==='装备'?'装备此物':'使用一件',()=>{const res=apply(id);if(res?.ok&&eng.state.items?.[id])itemDetails(id);else if(res?.ok)inventory()}));
     else el.append(h('p','folio-muted','可临时放到快捷栏。道具在对应现场调查时使用，不会被按键误消耗。'));
@@ -121,12 +121,13 @@
      if(!used.length)el.append(h('p','folio-muted','还没有消耗或交出的物件。'));
      for(const id of used){const row=h('div','folio-item');row.append(icon(itemGlyph(id)),h('span','',name(id)),h('small','',`已用 × ${eng.state.used[id]}`));el.append(row)}return;
     }
-    el.append(h('p','folio-muted','点物件可使用或编入 1–5；已有的快捷位可随时清空。'));
+    const contents=h('div','bag-contents');el.append(contents);
+    el.append(h('p','folio-muted','轻触取用或分配快捷位。可随时清空 1–5。'));
     const usedKeys=h('div','folio-assign');slotsOf(eng.state,eng.data.items).forEach((id,i)=>{
      const b=btn(id?`清空 ${i+1}`:`空位 ${i+1}`,()=>{if(swap(i,null))inventory()},'folio-clear');
      b.disabled=!id;b.setAttribute('aria-label',id?`清空快捷位 ${i+1}：${name(id)}`:`空快捷位 ${i+1}`);usedKeys.append(b);
     });el.append(usedKeys);
-    for(const id of active){const b=btn('',()=>itemDetails(id),'folio-item');b.append(icon(itemGlyph(id)),h('strong','',name(id)),h('small','',eng.state.equipped===id?'已装备':`× ${eng.state.items[id]}`));el.append(b)}
+    for(const id of active){const b=btn('',()=>itemDetails(id),'folio-item');b.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('strong','',name(id)),h('small','',eng.state.equipped===id?'已装备':`× ${eng.state.items[id]}`));contents.append(b)}
    });
   }
   function photo(parent,art,label,full=false){

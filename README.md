@@ -6,7 +6,14 @@
 
 完整解压后，用桌面浏览器打开 `public/ghost-bridge/index.html`。另发的离线游玩包直接打开根目录的 `index.html`。不需要安装依赖、登录、联网或填写密钥。操作和存档说明见《开始前请读.txt》。
 
-可从入镇牌坊按 W 到十字路口，再按 A 到纸扎铺门外。向门内三尊竹骨纸人放大，或点门槛旁的雾圈查看脚印。按 W 进前堂，A 到前柜，D 回前堂，S 回店外。重新朝店内看，纸人已经换位。未找到的路线与调查点可由右下角的场景索引操作。
+在牌坊看到 W 亮起后，按 W 到十字路口。按一下鼠标中键后向左看，或按住右键拖动画面。A 亮起后按 A 去纸扎铺，滚轮放大看看竹骨纸人。固定场景不转头。找不到路时，场景索引会帮你对准字签，再点一下或按亮起的键即可前往。点林小盏头像可翻手记。
+
+## 本轮改动
+
+- 手部采用高细节二维透明图层。持灯与其他随身物件使用右手，舆图的左右手来自同一只手的镜像，纸沿挡住指尖，拇指在纸上。道具和火苗仍由 SVG 绘制。背包使用帆布素材与独立的拉链、包盖和可滚动内袋。材质与动作由 `pov.css`、`held-view.js` 和 `overlay.js` 控制。三份原始 PNG 放在 `source-art/`。
+- 全景中键环视使用鼠标位置差和屏幕边缘连续转向，无需 Pointer Lock。按 Esc、重复点中键、打开面板、切场、离开页面或失去焦点都会停止环视。滚轮独立缩放。
+- `game-ui.js` 的 `canTravel` 同时控制可行字签亮效和通行。读取当前房间、解锁条件、最近绘制的视角、可见边界和五点命中结果。键盘与点击都要求该字签已经亮起。固定场景优先保留调查点，空间不足时路标移至边缘或用细线连向原位。
+- 保留主线、图鉴和存档结构。前一版与这一版继续使用 `lingfo-full-campaign-v1`、`lingfo-full-codex-v1`。旧版的首次进入提示与新的右键引导分开记录。
 
 ## 工程结构
 
@@ -14,7 +21,7 @@
 - `src/` 是 Vite 入口，加载同一份游戏。构建后可从 `dist/` 根目录启动预览。
 - `source-art/` 有两张高细节源图、两张原图裁切参照与 4608、8192 宽的合成参考图。完整合成图不会进入游玩包。
 - `tools/compose-shop-detail.py` 用 Pillow 生成合成图和带透明边缘的局部图块。运行时由 `panorama.js` 在原全景坐标上叠加，点击区域和纸人位置与画面使用同一套投影。
-- `tests/` 有 Node 测试与三份独立的浏览器验收脚本。实际测试范围见《验收记录.md》。
+- `tests/` 有 Node 测试与四份独立的浏览器验收脚本。实际测试范围见《验收记录.md》。
 
 ## 构建和测试
 
@@ -38,6 +45,8 @@ python tools/compose-shop-detail.py source-art/shop-gate-wide.png source-art/sho
 
 打包前执行 `npm run build`，再执行 `python tools/package-game.py`。生成的两个 ZIP 放在 `release/`。将游玩包完整解压后，用 `node tests/browser-offline.cjs 解压目录/index.html` 验证本地离线启动与重载。
 
+额外验收可运行 `node tests/browser-routes.cjs`，它用独立测试页逐个检查所有出口的布局。用 `DIRECT=解压目录/index.html node tests/browser-smoke.cjs desktop` 在断网的文件入口重跑桌面操作。省略 DIRECT 会自动启动 Vite 预览，测试 iframe 内的相同操作。
+
 ## 版本
 
-本版以交接包 `Lingfo-Chat-Handoff.zip` 的未发布改动为工作源。参照的公开基线为 [danielong-bit/2d-interaction 的 main 提交 b6c5e61](https://github.com/danielong-bit/2d-interaction/commit/b6c5e61895800f6632ff9cf27667312effbd5b40)。`HANDOFF.zh-CN.md` 是上次暂停时的原始记录。本次未公开发布。
+基线是 [danielong-bit/2d-interaction 的提交 4648b3a](https://github.com/danielong-bit/2d-interaction/commit/4648b3a9c1210dd99e169cdca29545cd56084e64)。本轮未向公开仓库推送。

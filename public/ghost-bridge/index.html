@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="./overlay.css">
 <link rel="stylesheet" href="./held-view.css">
 <link rel="stylesheet" href="./ritual-visuals.css">
+<link rel="stylesheet" href="./pov.css">
+<link rel="preload" as="image" href="./art/hand-carry.webp">
+<link rel="preload" as="image" href="./art/hand-paper.webp">
+<link rel="preload" as="image" href="./art/field-bag.webp">
 <script defer src="./panorama.js"></script>
 <script defer src="./game-nav.js"></script>
 <script defer src="./game-boot.js"></script>
@@ -28,11 +32,14 @@
 </head>
 <body>
 <main id="game" class="game" aria-label="明灯传·极乐之梦">
- <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野，或按 WASD 直接走向同键标记的出口">
+ <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野，中键切换环视，按 WASD 走向画面中亮起的对应字签">
   <img id="sceneArt" class="still" alt="" decoding="async" draggable="false">
   <canvas id="panorama" class="pano" aria-hidden="true" hidden></canvas>
   <div class="air" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
   <div class="weather-depth" aria-hidden="true"></div><div class="step-veil" aria-hidden="true"></div>
+  <div class="look-sign" aria-hidden="true"><svg viewBox="0 0 82 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14C-7 18 4 29 33 29m-6-5 6 5-7 4m35-19c28 4 17 15-12 15m6-5-6 5 7 4"/><path d="M29 13q12-16 24 0-12 16-24 0Z"/><circle cx="41" cy="13" r="3.3" fill="currentColor"/></svg><span>360°</span></div>
+  <div id="mouseLesson" class="look-toast" role="status" hidden><i class="mouse-glyph"></i>按一下中键，移动鼠标就能环视</div>
+  <div class="look-on look-toast"><i class="mouse-glyph"></i>环视中 · 中键或 Esc 退出</div>
   <div id="markers" class="markers" aria-label="场景里的可用行动"></div>
  </section>
  <header class="mast">
@@ -45,16 +52,16 @@
    <button id="sound" type="button" title="环境音" aria-label="打开环境音" aria-pressed="false"><i aria-hidden="true">♬</i><span class="sound-name">声音</span></button>
   </nav>
  </header>
- <div id="heroReaction" class="hero-reaction" aria-hidden="true"><img alt=""><span>林小盏</span></div>
+ <button id="heroReaction" class="hero-reaction" type="button" title="林小盏的手记 · J"><img alt="林小盏"><span>凝望</span></button>
  <div class="zoom-control" aria-label="画面缩放"><button id="zoomOut" type="button" aria-label="缩小" title="缩小">−</button><button id="zoomReset" type="button" aria-label="重置缩放" title="重置倍率">1×</button><button id="zoomIn" type="button" aria-label="放大" title="放大">＋</button></div>
  <div id="immersiveHud" class="immersive-hud" aria-label="随身工具"></div>
- <div class="location" aria-live="polite"><span id="actName">序 · 夜行</span><h1 id="placeName">灵佛镇</h1><p id="placeDesc"></p><div id="stats" class="stats"></div></div>
+ <div class="location" id="arrival" aria-live="polite"><span id="actName">序 · 夜行</span><h1 id="placeName">灵佛镇</h1><p id="placeDesc"></p></div><div id="stats" class="stats"></div>
  <footer class="deck">
   <div class="signals"><span id="status" role="status">雨沿着石板淌下。</span><span id="lookHint" class="hint" hidden></span></div>
   <details id="sceneAccess" class="scene-access">
    <summary><span aria-hidden="true">⌁</span> 场景索引</summary>
    <div class="scene-access-panel">
-    <p>点场景里的字签走路，点雾圈查看。也可从这里操作。</p>
+    <p>选路线对准路标，再按亮起的字签走。点雾圈调查。</p>
     <div id="turn" class="turn" aria-label="转动视野"><button type="button" id="lookLeft" aria-label="向左看">‹</button><button type="button" id="lookCenter" class="heading" aria-label="重置视角">360°</button><button type="button" id="lookRight" aria-label="向右看">›</button></div>
     <div id="routeActions" class="strip route-strip" aria-label="移动路线"></div>
     <div id="hotspotActions" class="strip inspect-strip" aria-label="调查与交谈"></div>
@@ -64,7 +71,7 @@
  </footer>
 </main>
 <audio id="rain" loop preload="none" src="./art/rain.ogg" aria-hidden="true"></audio>
-<dialog id="panel" class="panel" aria-labelledby="panelTitle"><article class="sheet"><header class="sheet-head"><div><span id="panelKicker" class="kicker"></span><h2 id="panelTitle"></h2></div><button class="close" id="close" type="button" aria-label="关闭">×</button></header><div id="panelBody" class="sheet-body"></div></article></dialog>
+<dialog id="panel" class="panel" aria-labelledby="panelTitle"><div class="satchel" aria-hidden="true"><div class="bag-top"></div><div class="bag-front"></div><div class="zip-teeth"><i class="zip-head"></i></div></div><article class="sheet"><header class="sheet-head"><div><span id="panelKicker" class="kicker"></span><h2 id="panelTitle"></h2></div><button class="close" id="close" type="button" aria-label="关闭">×</button></header><div id="panelBody" class="sheet-body"></div></article></dialog>
 <noscript>此游戏需要启用 JavaScript。</noscript>
 </body>
 </html>
