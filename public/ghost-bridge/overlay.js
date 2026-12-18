@@ -1,6 +1,8 @@
 (function(root){
  'use strict';
  const NS='http://www.w3.org/2000/svg',hotbarSize=5,starts=['item_oil_lamp',null,null,null,null];
+ const field=id=>root.LingfoFieldItems.includes(id);
+ const short={item_oil_lamp:'油灯',item_bronze_ruler:'法尺',item_red_umbrella:'红伞',item_cat_bell:'引灵铃',item_tea:'粗茶',item_lamp_oil:'灯油',item_healing_powder:'止血散',item_herbal_soup:'安神汤'};
  const equipment=new Set(['item_oil_lamp','item_bronze_ruler','item_red_umbrella','item_cat_bell']);
  const people=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
  const peopleNames=['林小盏与玄猫','赵师傅','老耿','孙大夫','孙掌柜','沈先生与小梁','船夫老蒋','智净法师','无面新娘'];
@@ -14,10 +16,10 @@
  const own=(obj,key)=>!!obj&&Object.hasOwn(obj,key);
  function slotsOf(state,known){
   const a=Array.isArray(state?.hotbar)?state.hotbar:starts;
-  return Array.from({length:hotbarSize},(_,i)=>typeof a[i]==='string'&&own(known,a[i])?a[i]:null);
+  return Array.from({length:hotbarSize},(_,i)=>typeof a[i]==='string'&&field(a[i])&&own(known,a[i])?a[i]:null);
  }
  function assignSlot(state,known,index,id){
-  if(!Number.isInteger(index)||index<0||index>=hotbarSize||id!==null&&(!own(known,id)||!(state.items?.[id]>0)))return false;
+  if(!Number.isInteger(index)||index<0||index>=hotbarSize||id!==null&&(!field(id)||!own(known,id)||!(state.items?.[id]>0)))return false;
   const bar=slotsOf(state,known);
   if(id)for(let i=0;i<bar.length;i++)if(bar[i]===id)bar[i]=null;
   bar[index]=id;state.hotbar=bar;return true;
@@ -71,7 +73,7 @@
  }
  function mount({eng,open,body,post,render,artUrl,document:doc=root.document,inDialog=()=>false}){
   const host=doc?.getElementById('immersiveHud');if(!host||!eng||typeof open!=='function')return null;
-  const refs=[],bagTab={value:'active'},bookTab={value:'places'},held=root.LingfoHeld?.attach({doc,eng});
+  const slotsPainted=[],refs=[],bagTab={value:'active'},bookTab={value:'places'},held=root.LingfoHeld?.attach({doc,eng});
   const h=(tag,cls,word)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(word!==undefined)el.textContent=word;return el};
   const btn=(word,fn,cls='folio-button')=>{const b=h('button',cls,word);b.type='button';b.addEventListener('click',fn);return b};
   const svg=(tag,attrs={})=>{const el=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
@@ -86,7 +88,7 @@
    if(!id)return post('这是个空快捷位。可在行囊里放入物件。');
    if(!n)return post('「'+name(id)+'」已用尽；补到同一物件就能继续使用。');
    const out=eng.isConsumable?.(id)?eng.consume(id):equipment.has(id)?eng.equip(id):null;
-   if(!out){held?.select(id,'inspect');return post('「'+name(id)+'」是调查物件，要在对应现场使用。')}
+   if(!out)return;
    if(out.ok)held?.select(id,eng.isConsumable?.(id)?'consume':'equip');
    if(out.message)post(out.message);render?.();update();return out;
   }
@@ -99,37 +101,97 @@
    for(const [id,title] of list){const b=btn(title,()=>{tab.value=id;refresh()},'folio-tab');b.setAttribute('aria-pressed',String(tab.value===id));tabs.append(b)}
    el.append(tabs);
   }
+  let layer='',lastSwitch=-Infinity;
+  const details={
+   copper:'民国年号只剩半圈，钱孔里还沾着湿泥。',paper_money:'一摞给亡者的纸钱。',needle:'针尖蘸朱砂，细线从针眼穿过。',watch_pass:'巡夜人留下的通行凭据。',wish_ledger_page:'许愿人的名字挤在残破的纸页上。',cracked_tablet:'从牌面裂到木座的一道缝。',rusty_iron_key:'锈斑掩住了钥匙齿间的凹口。',cinnabar_talisman:'黄纸上残留着朱砂的气味。',boat_letter:'信已写好，始终没能寄出去。',ferry_stub:'纸边浸了水，依稀可辨渡口的印章。',red_thread:'细看之下，线仍连着。',chalk:'粉笔只剩一小截，白灰落在掌心。',shen_pass:'沈先生签下名字的值夜凭据。',monk_sutra:'破损的经页间写满了批注。',monk_confession:'智净藏在手记里的忏悔。',monk_map:'图上记着古寺封印的位置。',incense:'还没烧完的半支香。',bride_thread:'红绳末端有刚解开的结痕。',soul_bell:'沉甸甸的镇魂铃，铃身刻着旧纹。',buddha_key:'钥身刻着佛纹，触手冰凉。',monk_name_strip:'纸上反复描着同一个名字，阿雾。',monk_knot:'僧结上的绳股已经磨得发亮。',post_key:'钥首镂着一朵梅花。带着它去十字路口，调查梅花寄存柜。',music_box:'雕花底板上有四枚簧片的印迹，暗格里似乎藏着什么。'
+  };
+  const solved=()=>eng.state.flags.rain_music_open||eng.state.items.item_post_key||eng.state.seen.music_solution;
+  function music(){
+   layer='';
+   pane('朱袋 · 盒底刻字','檐雨八音盒',el=>{
+    const answer=[],notes={rain:'雨滴',bell:'铜铃',cat:'猫叫'};
+    el.append(h('p','tune-hint','「雨滴先到，铜铃应了一声。猫叫过后，雨又落了。」'));
+    const status=h('p','tune-result','照着刻字，依次按动四次簧片。');status.setAttribute('aria-live','polite');
+    const row=h('div','tune-row'),buttons=h('div','tune-notes');
+    row.append(held.thumbnail('item_music_box'),buttons);
+    const reset=()=>{answer.length=0;status.textContent='再听一次。'};
+    for(const [id,label] of Object.entries(notes))buttons.append(btn(label,()=>{
+     if(answer.length===4)reset();
+     answer.push(id);status.textContent=answer.map(k=>notes[k]).join(' · ');
+     if(answer.length<4)return;
+     const out=eng.solveMusic(answer);
+     status.textContent=out.message;
+     if(out.ok){buttons.replaceChildren(held.thumbnail('item_post_key'));render();update()}
+    },'folio-button reed'));
+    el.append(row,status,btn('返回任务物件',inventory,'folio-button folio-back'));
+    buttons.append(btn('重来',reset,'folio-button'));
+   });
+  }
   function itemDetails(id){
    if(!eng.state.items?.[id])return inventory();
-   const kind=eng.isConsumable?.(id)?'补给':equipment.has(id)?'装备':'调查物件';
-   pane('朱袋 · 随身物件',name(id),el=>{
-    const it=eng.data.items[id],visual=h('div','folio-relic');visual.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('span','',kind));el.append(visual);
-    if(typeof it==='object'&&it.desc)el.append(h('p','folio-muted',it.desc));
-    if(kind!=='调查物件')el.append(btn(kind==='装备'?'装备此物':'使用一件',()=>{const res=apply(id);if(res?.ok&&eng.state.items?.[id])itemDetails(id);else if(res?.ok)inventory()}));
-    else el.append(h('p','folio-muted','可临时放到快捷栏。道具在对应现场调查时使用，不会被按键误消耗。'));
-    el.append(h('h3','folio-h3','放入快捷栏'));
-    const keys=h('div','folio-assign');slotsOf(eng.state,eng.data.items).forEach((other,i)=>{
-     const b=btn('',()=>{if(swap(i,id))itemDetails(id)},'folio-key');b.append(h('strong','',String(i+1)),h('span','',other?name(other):'空位'));b.setAttribute('aria-pressed',String(other===id));keys.append(b);
-    });el.append(keys,btn('回到行囊',inventory,'folio-button folio-back'));
+   layer='';
+   const kind=eng.isConsumable?.(id)?'补给':equipment.has(id)?'装备':'任务物件';
+   pane('朱袋 · '+kind,name(id),el=>{
+    const visual=h('div','folio-relic');visual.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('span','',name(id)+' × '+eng.state.items[id]));el.append(visual);
+    if(!field(id)){
+     const opened=id==='item_music_box'&&solved();
+     el.append(h('p','quest-info',opened?'暗格已空。梅花铜钥能打开十字路口的寄存柜。':details[id.slice(5)]));
+     if(id==='item_music_box'&&!opened)el.append(btn('破解八音盒',music,'folio-button crack'));
+     else el.append(h('p','folio-muted','调查对应场景时自动识别。'));
+    }else{
+     el.append(btn(kind==='装备'?'装备此物':'使用一件',()=>{const res=apply(id);if(res?.ok)doc.getElementById('panel').close()}));
+     el.append(h('h3','folio-h3','分配快捷键 · 再点原位可移除'));
+     const keys=h('div','folio-assign');slotsOf(eng.state,eng.data.items).forEach((other,i)=>{
+      const b=btn('',()=>{if(swap(i,other===id?null:id))itemDetails(id)},'folio-key');b.append(h('strong','',String(i+1)),h('span','',other?name(other):'空位'));b.setAttribute('aria-pressed',String(other===id));keys.append(b);
+     });el.append(keys);
+    }
+    el.append(btn('回到行囊',inventory,'folio-button folio-back'));
    });
   }
   function inventory(){
-   const {active,used}=presentItems(eng.state,eng.data.items);
+   const {active,used}=presentItems(eng.state,eng.data.items),gear=active.filter(field),tasks=active.filter(id=>!field(id));
+   layer=bagTab.value;
    pane('朱袋 · 心上行囊','行囊',el=>{
-    tablist(el,bagTab,[['active','在囊中 '+active.length],['used','已用物件 '+used.length]],inventory);
-    if(bagTab.value==='used'){
+    tablist(el,bagTab,[['active','随身 '+gear.length],['quests','任务物件 '+tasks.length],['used','已用 '+used.length]],inventory);
+    if(layer==='used'){
      if(!used.length)el.append(h('p','folio-muted','还没有消耗或交出的物件。'));
-     for(const id of used){const row=h('div','folio-item');row.append(icon(itemGlyph(id)),h('span','',name(id)),h('small','',`已用 × ${eng.state.used[id]}`));el.append(row)}return;
+     for(const id of used){const row=h('div','folio-item');row.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('span','',name(id)),h('small','',`已用 × ${eng.state.used[id]}`));el.append(row)}
+     return;
     }
-    const contents=h('div','bag-contents');el.append(contents);
-    el.append(h('p','folio-muted','轻触取用或分配快捷位。可随时清空 1–5。'));
-    const usedKeys=h('div','folio-assign');slotsOf(eng.state,eng.data.items).forEach((id,i)=>{
-     const b=btn(id?`清空 ${i+1}`:`空位 ${i+1}`,()=>{if(swap(i,null))inventory()},'folio-clear');
-     b.disabled=!id;b.setAttribute('aria-label',id?`清空快捷位 ${i+1}：${name(id)}`:`空快捷位 ${i+1}`);usedKeys.append(b);
-    });el.append(usedKeys);
-    for(const id of active){const b=btn('',()=>itemDetails(id),'folio-item');b.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('strong','',name(id)),h('small','',eng.state.equipped===id?'已装备':`× ${eng.state.items[id]}`));contents.append(b)}
+    const upper=layer==='active';
+    const hint=btn(upper?'滚轮向下 ↓  任务物件':'滚轮向上 ↑  随身物品',()=>flip(upper),'layer-hint');
+    hint.title=upper?'Page Down · 展开任务物件':'Page Up · 返回随身物品';el.append(hint);
+    const contents=h('div',upper?'loose-gear':'quest-grid');el.append(contents);
+    if(!upper&&!tasks.length)contents.append(h('p','folio-muted','还没有收起的任务物件。牌坊檐下似乎有只木盒。'));
+    for(const id of upper?gear:tasks){
+     const b=btn('',()=>itemDetails(id),upper?'folio-item loose':'quest-card');
+     b.setAttribute('data-id',id);
+     b.append(held?.thumbnail?.(id)||icon(itemGlyph(id)),h('strong','',name(id)),h('small','',upper?(eng.state.equipped===id?'手持中':`× ${eng.state.items[id]}`):id==='item_music_box'?(solved()?'已破解 · 查看':'查看 · 可破解'):'查看 × '+eng.state.items[id]));
+     contents.append(b);
+    }
+    if(upper)el.append(h('p','folio-muted','轻触实物取用或分配快捷键。'));
    });
   }
+  const sheet=doc.getElementById('panel');
+  const browsing=()=>sheet?.open&&sheet.classList.contains('field-bag')&&['active','quests'].includes(layer);
+  function flip(down){
+   if(!browsing()||down!==(layer==='active'))return;
+   bagTab.value=down?'quests':'active';inventory();
+   body.querySelector('.folio-tab[aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  sheet?.addEventListener('wheel',e=>{
+   if(!browsing()||e.ctrlKey||!e.deltaY)return;
+   const down=e.deltaY>0;
+   if(performance.now()-lastSwitch<320){e.preventDefault();return}
+   if((down&&layer==='active'&&body.scrollTop+body.clientHeight>=body.scrollHeight-3)||(!down&&layer==='quests'&&body.scrollTop<2)){
+    e.preventDefault();lastSwitch=performance.now();flip(down);
+   }
+  },{passive:false});
+  root.addEventListener?.('keydown',e=>{
+   if(!sheet?.open||!sheet.classList.contains('field-bag')||e.ctrlKey||e.altKey||e.metaKey)return;
+   if(['Digit6','Numpad6','KeyI'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)sheet.close()}
+   else if(browsing()&&['PageDown','PageUp'].includes(e.code)){e.preventDefault();flip(e.code==='PageDown')}
+  },true);
   function photo(parent,art,label,full=false){
    const url=artUrl?.(art);if(!url){parent.append(h('div','folio-locked','未有影像'));return}
    if(typeof art==='object'&&Number.isFinite(art.cell)){
@@ -243,8 +305,16 @@
   function update(){
    held?.sync();
    const s=eng.state,bar=slotsOf(s,eng.data.items);
-   bar.forEach((id,i)=>{const b=refs[i],n=id?s.items?.[id]||0:0;b.replaceChildren(h('kbd','',String(i+1)),icon(itemGlyph(id)));
-    if(id)b.append(h('small','folio-count',String(n)));
+   bar.forEach((id,i)=>{const b=refs[i],n=id?s.items?.[id]||0:0;
+    const signature=[id,n,!!id&&s.equipped===id].join(':');
+    if(slotsPainted[i]===signature)return;
+    slotsPainted[i]=signature;b.replaceChildren(h('kbd','',String(i+1)));
+    b.append(h('i','slot-paper'));
+    if(id){
+     const img=held?.thumbnail?.(id);if(img)b.append(img);
+     if(n!==1||eng.isConsumable(id))b.append(h('small','folio-count',String(n)));
+    }
+    b.append(h('span','slot-label',id?short[id]:'空位'));
     b.classList.toggle('is-empty',!id||n===0);b.classList.toggle('is-equipped',!!id&&s.equipped===id);
     b.title=`${i+1} · ${id?name(id)+(n?` ×${n}`:'（已用尽）'):'空位'}`;b.setAttribute('aria-label',b.title);
    });
@@ -267,7 +337,7 @@
   }
   if(root.ResizeObserver){const watch=new root.ResizeObserver(anchor);const deck=doc.querySelector('.deck');if(deck)watch.observe(deck)}
   root.addEventListener?.('resize',anchor);anchor();update();
-  return {key,update,inventory,map,gallery,observe,holdingMap:()=>!!held?.isMap()};
+  return {key,update,reset:()=>held?.reset(),inventory:()=>{bagTab.value='active';inventory()},map,gallery,observe,holdingMap:()=>!!held?.isMap()};
  }
  root.LingfoOverlay={mount,slotsOf,assignSlot,district,exitDirection,galleryData,presentItems};
  if(typeof module==='object')module.exports=root.LingfoOverlay;

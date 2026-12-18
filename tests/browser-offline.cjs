@@ -47,8 +47,8 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),asser
   await page.reload();await page.getByRole('button',{name:'继续游戏'}).click();
   await page.locator('#game[data-room=shop_counter]').waitFor();
   const prior=await page.evaluate(()=>[LingfoGame.state.visits.shop_counter,LingfoGame.state.flags.spirit_seen,LingfoGame.state.hotbar[1],LingfoGame.state.items.item_copper,LingfoGame.codex.people.zhao,LingfoGame.codex.endings.normal]);
-  assert.deepEqual(prior,[3,true,'item_copper',2,true,true]);
-  await key('6');await page.locator('.folio-tab').nth(1).click();
+  assert.deepEqual(prior,[3,true,null,2,true,true]);
+  await key('6');await page.locator('.folio-tab').nth(2).click();
   assert.match(await page.locator('.folio-item').first().innerText(),/已用 × 1/);
   console.log('v1 save, visit count, flags, inventory, hotbar, used items and codex PASS');
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

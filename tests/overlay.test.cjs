@@ -75,3 +75,41 @@ test('mounted hotbar opens bag and unfolded map from keys without changing rooms
  assert.ok(nodes(parent).some(n=>n.attributes.class==='map-here'));
  dialog=true;assert.equal(press('Digit1'),false);
 });
+
+test('the field catalogue exactly covers four equipment sprites and four remedies, with no mission slots',()=>{
+ const root=load(),g=root.LingfoGame;
+ vm.compileFunction(readFileSync(resolve(base,'held-view.js'),'utf8'),['globalThis'])(root);
+ const ids=Object.keys(g.data.items);assert.equal(ids.length,32);
+ g.debug.toggle();g.debug.provision();
+ for(const id of ids){
+  g.state.items[id]||=1;
+  const field=g.isConsumable(id)||g.equip(id).ok;
+  assert.equal(root.LingfoFieldItems.includes(id),field);
+  assert.equal(root.LingfoOverlay.assignSlot(g.state,g.data.items,2,id),field);
+  if(field)assert.ok(root.LingfoHeld.regions[id]);
+ }
+ assert.equal(new Set(root.LingfoFieldItems.map(id=>root.LingfoHeld.regions[id].slice(0,3).join())).size,8);
+});
+test('a v1 quest slot is cleared, kept as an item and never equipped',()=>{
+ const root=load(),s=root.core.sanitize({items:{item_copper:2},equipped:'item_copper',hotbar:['item_copper','item_oil_lamp']});
+ assert.deepEqual(s.hotbar,[null,'item_oil_lamp',null,null,null]);assert.equal(s.items.item_copper,2);assert.equal(s.equipped,'item_oil_lamp');
+});
+test('the optional music box survives reload and yields its key and locker reward once',()=>{
+ const {core}=load(),saved=new Map(),disk={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+ const notes=['rain','bell','cat','rain'];
+ let g=core.createSession(disk);assert.ok(!g.solveMusic(notes).ok);
+ assert.ok(g.go('street').ok);assert.ok(!g.interact('rain_locker').ok);assert.ok(g.go('gate').ok);
+ g.interact('rain_music');g.interact('rain_music');assert.equal(g.state.items.item_music_box,1);
+ assert.ok(!g.solveMusic(notes.slice(1)).ok);assert.ok(!g.state.items.item_post_key);
+ assert.ok(g.solveMusic(notes).ok);g=core.createSession(disk);assert.ok(!g.solveMusic(notes).ok);
+ assert.equal(g.state.items.item_post_key,1);assert.equal(g.state.equipped,'item_oil_lamp');
+ assert.ok(g.go('street').ok);assert.ok(g.interact('rain_locker').ok);
+ g=core.createSession(disk);g.interact('rain_locker');assert.equal(g.state.items.item_healing_powder,1);
+ assert.equal(Object.keys(g.state.memories).length,0);assert.ok(g.state.flags.rain_locker_open);
+});
+test('sandbox restores state, collected endings and visited rooms even after restart',()=>{
+ const {LingfoGame:g}=load();g.interact('ticket');const saved=JSON.stringify([g.state,g.codex]);
+ assert.equal(g.debug.jump('hall'),false);g.debug.toggle();g.debug.provision();assert.ok(g.debug.jump('hall'));
+ g.state.ending='true';g.save();g.restart();assert.equal(g.codex.endings.true,true);
+ g.debug.toggle();assert.equal(JSON.stringify([g.state,g.codex]),saved);
+});

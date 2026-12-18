@@ -4,6 +4,8 @@
   const passport=['item_monk_sutra','item_monk_confession','item_monk_map'];
   const sacred=['item_bronze_ruler','item_red_umbrella','item_cat_bell','item_oil_lamp'];
   const remedies={item_tea:[0,21,0],item_lamp_oil:[23,0,0],item_healing_powder:[0,3,32],item_herbal_soup:[8,20,18]};
+  const fieldItems=Object.freeze([...sacred,...Object.keys(remedies)]);
+  root.LingfoFieldItems=fieldItems;
   const defaults={item_oil_lamp:'老式黄铜油灯',item_bronze_ruler:'残缺青铜法尺',item_red_umbrella:'驱邪红纸伞',item_cat_bell:'黑猫引灵铃'};
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=(x)=>((x%360)+360)%360;
   const map=(val)=>val&&typeof val==='object'&&!Array.isArray(val)?val:{};
@@ -41,7 +43,7 @@
       s.visits[s.room] ||= 1;
       if(Array.isArray(p.hotbar)){
         const mapped=new Set();
-        s.hotbar=Array.from({length:5},(_,i)=>{const id=p.hotbar[i];if(typeof id!=='string'||!owns(data.items,id)||mapped.has(id))return null;mapped.add(id);return id;});
+        s.hotbar=Array.from({length:5},(_,i)=>{const id=p.hotbar[i];if(typeof id!=='string'||!fieldItems.includes(id)||mapped.has(id))return null;mapped.add(id);return id;});
       }
       s.equipped=s.items[p.equipped]&&sacred.includes(p.equipped)?p.equipped:s.equipped;
       s.ending=endingNames.includes(p.ending)?p.ending:null;
@@ -62,6 +64,7 @@
       if(s.ending)codex.endings[s.ending]=true;
       try{storage?.setItem(KEY,JSON.stringify(s));storage?.setItem(PROFILE,JSON.stringify(codex))}catch{}
     };
+    function flush(){if(timer!==null){clearTimeout(timer);timer=null;save()}}
     const lazySave=()=>{
       if(!storage||timer||typeof setTimeout!=='function')return;
       timer=setTimeout(()=>{timer=null;save()},160);
@@ -189,6 +192,15 @@
       save();return response(true,goal);
     }
     return {get state(){return s},get codex(){return codex},data,room,allow,go,interact,choose,answer,
+      flush,
+      solveMusic(notes){
+        if(s.ending||!s.items.item_music_box)return response(false,'还没有取得八音盒。');
+        if(s.flags.rain_music_open||s.items.item_post_key||s.seen.music_solution)return response(false,'暗格已经空了。');
+        if(!Array.isArray(notes)||notes.length!==4||!['rain','bell','cat','rain'].every((note,i)=>note===notes[i]))
+          return response(false,'簧片颤了两下，又静了。再读一遍盒底的刻字。');
+        effect({flags:['rain_music_open'],give:['item_post_key']},'music_solution');
+        return response(true,'暗格弹开。拿到了梅花铜钥，可以去十字路口查看梅花寄存柜。');
+      },
       consume(id){if(!remedies[id]||!s.items[id])return response(false,'没有可用的补给。');if(s.ending)return response(false,'这场梦已经结束。'); const [yang,sanity,hp]=remedies[id];effect({take:[id],yang,sanity,hp});return response(true,'使用：'+data.items[id]);},
       isConsumable(id){return !!remedies[id];},
       restart(){const sound=s.sound;s=fresh();s.sound=sound;save();return response(true,'零点末班车再次靠站。')},
@@ -205,6 +217,34 @@
       save};
   }
   let store;try{store=root.localStorage}catch{}
-  root.LingfoGame=createSession(store);
+  // Keep all existing UI consumers on a single facade. The rehearsal session
+  // owns its state, codex and timers, and has no access to the real storage.
+  const player=createSession(store);
+  let sandbox=null;
+  const debug={
+    get active(){return sandbox!==null},
+    toggle(){
+      if(sandbox){sandbox.flush();sandbox=null;return false}
+      player.flush();
+      const snapshot={[KEY]:JSON.stringify(player.state),[PROFILE]:JSON.stringify(player.codex)};
+      sandbox=createSession({getItem:key=>snapshot[key],setItem:(key,value)=>{snapshot[key]=value}});
+      return true;
+    },
+    jump(id){
+      if(!sandbox||!owns(data.nodes,id))return false;
+      const s=sandbox.state;
+      s.room=id;s.ending=null;s.yaw=data.nodes[id].yaw??180;s.visited[id]=true;s.visits[id]=(s.visits[id]||0)+1;
+      sandbox.save();return true;
+    },
+    provision(){
+      if(!sandbox)return;
+      for(const id of fieldItems)sandbox.state.items[id]=sacred.includes(id)?1:3;
+      sandbox.save();
+    }
+  };
+  root.LingfoGame=new Proxy(player,{
+    get(_,key){return key==='debug'?debug:(sandbox||player)[key]},
+    set(_,key,value){(sandbox||player)[key]=value;return true}
+  });
   if(typeof module==='object')module.exports={data,createSession,sanitize,KEY};
 })(typeof globalThis==='object'?globalThis:this);

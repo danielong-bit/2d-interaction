@@ -1,0 +1,130 @@
+/* Movement and controls */
+.free-look .look-sign{top:50%;opacity:.95;filter:none;width:10px;height:10px;border-radius:50%;border:1px solid #f9e7ba;box-shadow:0 0 6px #100803,inset 0 0 5px #100803}
+.free-look .look-sign>*{display:none}
+.debug-badge{position:absolute;z-index:12;top:7px;left:50%;transform:translateX(-50%);background:#601f19;color:#ffe9bc;border:1px solid #ad8851;border-radius:3px;font:600 13px/1.6 serif;letter-spacing:.06em;padding:4px 12px}
+.debug-select{display:block;width:100%;padding:9px;border:1px solid #ac8259;background:#29201a;color:#ffe1af;margin-bottom:12px;font:inherit}
+@media(max-width:800px){.debug-badge{top:auto;bottom:24%;font-size:11px;left:auto;transform:none;right:4px}}
+.game.walk-step .pano{animation:wet-stone .96s linear both}
+.game.walk-step .step-veil{animation:step-shade .96s ease both}
+.game.walk-step :is(.markers,.wandering-effigy){animation:step-fade .96s ease both}
+.game.walk-step .world-grip[data-pose=raised]{animation:step-hand .96s ease-in-out both}
+@keyframes wet-stone{
+ 0%{transform:scale(1)}
+ 10%{transform:scale(1.028) translate(-.34%,.52%)}
+ 19%{transform:scale(1.051) translate(-.48%,-.37%)}
+ 31%{transform:scale(1.079) translate(.16%,.53%)}
+ 44%{transform:scale(1.118) translate(.48%,-.32%)}
+ 56%,59%{transform:scale(1.164) translate(var(--walk-lean),.55%)}
+ 60%{transform:scale(1.005)}
+ 80%{transform:scale(1.027) translate(.08%,-.28%)}
+ 100%{transform:scale(1)}
+}
+@keyframes step-shade{0%,34%,100%{opacity:0}53%,64%{opacity:1}}
+@keyframes step-fade{0%,73%{opacity:0}100%{opacity:1}}
+@keyframes step-hand{15%,51%{transform:translate(-2%,3%) rotate(-4deg)}32%,70%{transform:translate(1.4%,-2%) rotate(2deg)}}
+/* The dark perimeter is the exposed cloth, the gold surface a scanned-style torn sheet. */
+#game .immersive-hud>.folio-hot{isolation:isolate;width:clamp(50px,4.55vw,63px);height:64px;min-height:0;min-width:0;border:none;outline:0;background:none;border-radius:0;box-shadow:none;color:#32180b;padding:0;filter:drop-shadow(0 2px 3px #100907)}
+#game .immersive-hud>.folio-hot::before{display:none}
+#game .immersive-hud>.folio-hot .slot-paper{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.slot-paper svg{width:100%;height:100%;display:block}
+.folio-hot:nth-child(3) .slot-paper{transform:scaleX(-1) rotate(-2deg)}
+.folio-hot:nth-child(4) .slot-paper{transform:rotate(181deg)}
+.folio-hot:nth-child(5) .slot-paper{transform:scaleY(-1) rotate(-2deg)}
+.folio-hot:nth-child(6) .slot-paper{transform:rotate(-2deg)}
+#game .immersive-hud>.folio-hot .slot-label{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);background:#361909e8;color:#ffdf9d;font-size:11px;line-height:1.25;padding:1px 4px;letter-spacing:0;white-space:nowrap}
+#game .folio-hot.is-empty .slot-label{background:none;color:#553114;font-weight:600}
+#game .folio-hot .bag-object{position:absolute;top:6%;left:16%;width:71%;height:65%;filter:drop-shadow(1px 1px 1px #170600ab)}
+#game .folio-hot :is(kbd,.folio-count){position:absolute;top:8%;left:8%;right:auto;bottom:auto;z-index:1;font:bold 14px/1.1 Georgia;color:#231108;text-shadow:0 0 2px #ffe4ab,0 0 3px #ffdda0}
+#game .folio-hot .folio-count{left:auto;right:8%;font-size:12px}
+#game .immersive-hud>.folio-hot.is-equipped{filter:brightness(1.16) drop-shadow(0 0 4px #de9e53)}
+#game .folio-hot.is-equipped .slot-label{background:#641b10;color:#fff0cf}
+#game .immersive-hud>.folio-hot:hover,#game .immersive-hud>.folio-hot:focus-visible{filter:brightness(1.3) drop-shadow(0 0 3px #ffc882)}
+#game .immersive-hud>.folio-hot:focus-visible{outline:2px solid #f8e7c0}
+@media(max-width:650px){
+ #game .immersive-hud>.folio-hot{width:clamp(31px,calc(20vw - 26px),48px);height:50px}
+ #game .immersive-hud>.folio-hot .slot-label{font-size:10px;padding:0 1px}
+ #game .folio-hot kbd,#game .folio-hot .folio-count{font-size:11px}
+}
+@media(max-height:480px){#game .immersive-hud>.folio-hot{height:45px;width:39px}}
+/* Canvas sack. No frames on the loose items. */
+.field-bag .folio-panel{position:relative}
+.field-bag .layer-hint{position:absolute;top:2px;right:0;font:13px/30px serif;background:none;color:#f5d19b;border:0;border-bottom:1px dashed #b79160;cursor:pointer}
+.field-bag .loose-gear{min-height:169px;display:flex;flex-wrap:wrap;align-content:center;justify-content:space-evenly;align-items:center;gap:3px 0;padding:12px 1%;box-shadow:inset 0 5px 25px #080301c2,inset 0 -7px 15px #0908069c;background:repeating-linear-gradient(40deg,#372a1f30 0 1px,transparent 1px 3px),repeating-linear-gradient(-40deg,#140c084f 0 1px,transparent 1px 3px),radial-gradient(ellipse,#58433070,#17141195);border-radius:22px}
+.field-bag .loose-gear>.loose{width:23.5%;position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;border:none;box-shadow:none;margin:0;gap:0;color:#f2d6a5;background:none;padding:0;min-height:0;cursor:pointer}
+.field-bag .loose-gear>.loose .bag-object{width:90%;height:clamp(67px,11vh,88px);transform:rotate(-13deg) translateY(-4px);filter:drop-shadow(5px 6px 4px #0b0402c9) brightness(1.05);transition:transform .21s}
+.field-bag .loose-gear>.loose:nth-child(2n) .bag-object{transform:rotate(18deg)}
+.field-bag .loose-gear>.loose:nth-child(3n) .bag-object{transform:rotate(-26deg)}
+.field-bag .loose-gear>.loose:only-child .bag-object{height:135px}
+.field-bag .loose-gear>.loose:is(:hover,:focus-visible) .bag-object{transform:translateY(-6px) scale(1.06);filter:drop-shadow(0 1px 6px #a37f4d)}
+.field-bag .loose-gear>.loose strong{font-size:12px;line-height:1.6;text-shadow:0 1px 2px #0c0602;z-index:1}
+.field-bag .loose-gear>.loose small{font-size:11px;color:#d6b687;position:absolute;right:5%;top:4%;background:#130c08ab;padding:2px}
+.quest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
+.quest-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#f4d9aa;background:#59412744;border:1px solid #7c6240;padding:8px 5px;min-height:90px;cursor:pointer;font:13px/1.5 serif}
+.quest-card .bag-object{height:48px}.quest-card small{color:#dcb680}
+.quest-card:is(:hover,:focus-visible),.reed:hover{background:#a5753c63}
+.field-bag :is(.tune-hint,.tune-result,.quest-info){font:15px/1.7 serif;margin:6px 0;white-space:pre-wrap}
+.tune-row{display:flex;align-items:center;justify-content:center;gap:15px}
+.tune-notes{display:flex;gap:4px;flex-wrap:wrap}
+.tune-row .bag-object{width:100px;height:95px}
+.field-bag .folio-relic .bag-object{width:70px;height:80px}
+@media(max-width:760px),(max-height:520px){
+ .field-bag .layer-hint{position:static;display:block;margin:0 auto 7px;line-height:23px;font-size:12px}
+ .field-bag .loose-gear>.loose{width:32.5%}
+ .field-bag .loose-gear>.loose strong{font-size:11px}
+ .field-bag .tune-row .bag-object{width:77px}
+ .field-bag .folio-tablist{gap:2px;flex-wrap:wrap}
+ .field-bag .folio-tab{font-size:12px;padding:0 5px}
+}
+
+/* Sewn journal. Each turn animates the previous page on a hinge at the gutter. */
+#panel.notebook{width:min(900px,94vw);border:0;background:transparent;box-shadow:none;max-height:none;overflow:visible}
+.notebook .sheet{position:relative;border-radius:10px;padding:10px 14px;background:repeating-linear-gradient(132deg,#d7af6710 0 1px,transparent 1px 4px),linear-gradient(97deg,#31180e,#64331c 40%,#351910 49%,#241209 51%,#562a16);box-shadow:inset 0 0 4px #bf8d52,0 10px 42px #090400c9}
+.notebook .sheet-head{padding:0 6px 7px;background:none;border:none;align-items:center}
+.notebook .sheet-head>div{display:flex;align-items:center;flex-direction:row-reverse;gap:16px}
+.notebook .sheet-head h2{font-size:21px;color:#f6d6a1}
+.notebook .sheet-body{padding:0;overflow:visible}
+.journal-spread{height:min(62dvh,540px);display:flex;position:relative;perspective:1600px;background:#c8a66b;border-radius:6px;box-shadow:0 2px #765035,0 4px #ddbc84,0 6px #8a643d}
+.journal-index,.journal-leaf{box-sizing:border-box;position:relative;width:50%;height:100%;overflow:auto;overscroll-behavior:contain;padding:5%;color:#361b10;background:linear-gradient(90deg,#54301682,transparent 8%,#f3dfac59 84%,#89623243),url(art/paper-patina.svg) center/cover,#e7ca91;border-radius:6px;scrollbar-color:#916137 transparent;overflow-wrap:anywhere}
+.journal-index{background:linear-gradient(90deg,#d7b27e,transparent 50%,#aa7b4054 91%,#4f2915c9),url(art/paper-patina.svg) left center/cover,#e2c38a}
+.journal-index::before{content:'燈 下 目 錄';display:block;color:#8e311f;border-bottom:3px double #845632;font:600 20px/2 serif;letter-spacing:.16em}
+.entry-link{display:block;text-align:left;cursor:pointer;border:0;background:none;width:100%;border-bottom:1px solid #7e512c5c;font:16px/1.7 serif;padding:9px;color:#4b2d1a}
+.entry-link[aria-current=true],.entry-link:hover{background:#903a2121;color:#802615;box-shadow:inset 3px 0 #892d19}
+.journal-leaf{touch-action:pan-y}
+.journal-leaf h3{font:600 clamp(19px,2.1vw,27px)/1.5 serif;margin:10px 0 18px;color:#652319}
+.journal-leaf p{font:17px/2 serif;letter-spacing:.04em;white-space:pre-line;background:repeating-linear-gradient(transparent 0 33px,#8f52212e 33px 34px);margin:0;color:#392413}
+.journal-leaf small{font:13px/1.5 serif;letter-spacing:.11em;color:#78462b}
+.journal-cover,.turn-leaf{z-index:2;position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:0 50%;pointer-events:none;animation:open-diary 1.15s cubic-bezier(.55,.04,.29,1) both}
+.journal-cover>svg{position:absolute;inset:-3%;width:106%;height:106%;filter:drop-shadow(3px 4px 6px #271606ac)}
+.journal-cover strong{position:absolute;top:28%;left:50%;transform:translateX(-50%);font:600 clamp(19px,3vw,32px)/1.9 serif;color:#f7d288;letter-spacing:.1em;white-space:nowrap;text-shadow:0 2px 3px #24130b}
+.turn-leaf{z-index:1;animation:leaf-turn .49s ease both;overflow:hidden}
+.turn-leaf.reverse{animation-direction:reverse}
+.journal-nav{margin:13px 0 0;display:flex;align-items:center;gap:16px;justify-content:center;font:14px serif;color:#f6d39e}
+.journal-nav .mini{margin:0;font-size:14px;min-height:32px;padding:4px 11px}
+.journal-nav select{display:none;background:#e5c592;color:#392311;border:1px solid #5c331d;max-width:32vw;font:13px/2 serif;padding:6px}
+@keyframes open-diary{0%,19%{transform:rotateY(0)}86%{opacity:1}100%{opacity:0;transform:rotateY(-177deg);visibility:hidden}}
+@keyframes leaf-turn{0%{transform:rotateY(0)}53%{filter:brightness(.76)}100%{transform:rotateY(-178deg);opacity:.04}}
+@media(max-width:660px){
+ .notebook .sheet{padding:8px}.journal-index{display:none}.journal-leaf,.journal-cover{width:100%;left:0}
+ .journal-leaf{padding:8%}.journal-nav select{display:block}.journal-nav{gap:5px;font-size:12px}
+ .journal-nav .mini{font-size:12px;padding:4px;min-width:45px}
+ .journal-spread{height:66dvh;overflow:hidden}
+}
+@media(max-height:460px){.journal-spread{height:52dvh}.notebook .sheet-head{min-height:0}.notebook .sheet{padding:5px}}
+@media(prefers-reduced-motion:reduce){
+ .journal-cover,.turn-leaf{animation:none;display:none}
+ .field-bag .loose .bag-object{transition:none!important}
+}
+
+.slot-paper{background:url(art/relics.webp) 91.21% 98.9% / 249.3% 202.26% no-repeat}
+
+@media(min-width:761px) and (min-height:521px){
+ .field-bag .folio-panel:has(.layer-hint) .folio-tablist{margin-right:148px}
+ .field-bag .loose-gear{padding:7px 0 10px}
+ .field-bag .loose-gear>.loose{width:20%}
+ .field-bag .loose-gear>.loose:nth-child(4n+1){width:25%;transform:rotate(-3deg) translateY(4px)}
+ .field-bag .loose-gear>.loose:nth-child(4n+2){width:18%;transform:rotate(2deg) translateY(-4px)}
+ .field-bag .loose-gear>.loose:nth-child(4n+3){width:26%;transform:rotate(-1deg) translateY(2px)}
+ .field-bag .loose-gear>.loose:nth-child(4n+4){width:25%;transform:rotate(4deg)}
+ .field-bag .loose-gear>.loose small{right:12%}
+ .field-bag .loose-gear>.loose .bag-object{height:clamp(62px,10.5vh,85px)}
+}

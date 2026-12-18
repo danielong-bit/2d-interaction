@@ -313,7 +313,7 @@
   arrange(n);
   const sig=[roomId,s.vision,...exits.map(e=>`${e._eid}:${e._blocked}`),...acts.map(a=>`${a.id}:${a._blocked}`)].join('|');
   if(force||changed||roomSignature!==sig){roomSignature=sig;drawActions(n)}
-  $('saveStatus').textContent='本机进度自动保存';overlay?.update?.();
+  $('saveStatus').textContent=eng.debug.active?'测试中 · 不写入正式进度':'本机进度自动保存';overlay?.update?.();
   if(s.ending&&!renderingEnding){const d=(eng.data.endings||{})[s.ending]||{title:s.ending};ending(d)}
   schedule();
  }
@@ -325,13 +325,27 @@
   if(show&&out.dialog)openAction({...action,...out.dialog});
   else if(show&&!out.ok&&(out.message||action?.blocked))openMessage('此处还不能继续',out.message||action.blocked||action.hint);
  }
- let travelling=false;
- function walkCue(key){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
-  const tone=(Math.random()*.20+.30).toFixed(2), lean=key==='a'?'-.55%':key==='d'?'.55%':'0%';
-  game.style.setProperty('--walk-tatters',tone);game.style.setProperty('--walk-lean',lean);
+ let travelling=false,moveTimer=0,audio=null;
+ function footfall(delay,pitch){
+  if(rain.paused||!window.AudioContext)return;
+  try{
+   audio??=new AudioContext();if(audio.state==='suspended')void audio.resume();
+   const length=Math.round(audio.sampleRate*.2),b=audio.createBuffer(1,length,audio.sampleRate),wave=b.getChannelData(0);
+   for(let i=0;i<length;i++){
+    const t=i/audio.sampleRate;
+    wave[i]=Math.min(1,t*125)*(.19*Math.exp(-26*t)*Math.sin(2*Math.PI*pitch*t*(1-.95*t))+.09*(Math.random()-.5)*Math.exp(-20*t));
+   }
+   const src=audio.createBufferSource(),low=audio.createBiquadFilter();
+   low.type='lowpass';low.frequency.value=1250;src.buffer=b;src.connect(low).connect(audio.destination);src.start(audio.currentTime+delay);
+  }catch{/* Audio may be disabled on this device. */}
+ }
+ function walkCue(e){
+  const a=$room(),b=eng.data.nodes[e.to];
+  if(reduced()||!b||a.flat||b.flat||a.indoor||b.indoor)return false;
+  game.style.setProperty('--walk-lean',e.key==='a'?'-.95%':e.key==='d'?'.95%':'0%');
   clearTimeout(stepTimer);game.classList.remove('walk-step');void game.offsetWidth;game.classList.add('walk-step');
-  light();stepTimer=setTimeout(()=>{game.classList.remove('walk-step');schedule()},775);return true;
+  footfall(.12,107);footfall(.48,89);
+  light();stepTimer=setTimeout(()=>{game.classList.remove('walk-step');schedule()},980);return true;
  }
  function travel(e){
   if(!e?.to||travelling||dialog.open)return;
@@ -352,10 +366,10 @@
    }
    response(out,{show:!out?.ok,action:e});travelling=false;
   };
-  if(walkCue(e.key)){travelling=true;setTimeout(move,300)}else move();
+  if(walkCue(e)){travelling=true;moveTimer=setTimeout(move,566)}else move();
  }
  function interact(a){
-  if(!a)return;
+  if(!a||travelling)return;
   stopLook();reaction(true,a.kind==='talk'?'倾听':'细察');
   const out=eng.interact(a.id);
   response(out,{show:true,action:a});
@@ -363,6 +377,7 @@
  }
  function panel(kicker,title,fill){
   stopLook();access.open=false;
+  dialog.classList.toggle('notebook',title==='手记');
   const bag=kicker.startsWith('朱袋');
   dialog.classList.toggle('field-bag',bag);game.classList.toggle('packing',bag);
   if(!dialog.open)focusBefore=document.activeElement;
@@ -542,23 +557,55 @@
  function nameOfNode(id){const n=eng.data.nodes?.[id];return n?.title||n?.name||id||'未知地点'}
  function nameOfItem(id){const n=eng.data.items?.[id];return typeof n==='string'?n:n?.label||n?.title||n?.name||id}
  function itemDetails(id){const n=eng.data.items?.[id];return typeof n==='object'&&n?n:{}}
+ let journalKey=()=>{};
  function journal(){
+  const s=$state(),pages=[];
+  const add=(category,title,text)=>{if(text)pages.push({category,title,text:asText(text)})};
+  const current=Object.entries(s.memories);
+  for(const [id,m] of current)add('今夜 · 烟火志',m.title||id,m.text||m);
+  for(const n of Object.values(eng.data.nodes))for(const a of n.actions||[]){
+   if(!s.seen[a.id]||a.kind!=='read'||a.effect?.memory||!a.text)continue;
+   add(n.title,a.label||a.title||'物件线索',a.text);
+  }
+  if(s.flags.rain_music_open)add('行囊 · 檐雨八音盒','梅花铜钥',s.flags.rain_locker_open?'寄存柜已经打开。那封信，我会好好收着。':'暗格里藏着一把梅花铜钥。十字路口的寄存柜上也刻着梅花。');
+  for(const [id,m] of Object.entries(eng.codex.memories))if(!s.memories[id])add('历次烟火志 · 旧录',m.title||id,m.text||m);
+  const ends=Object.keys(eng.codex.endings).filter(k=>eng.codex.endings[k]);
+  if(ends.length)add('历次烟火志','已见结局',ends.map(k=>eng.data.endings[k]?.title||k).join('、'));
+  if(!pages.length)add('子时 · 初记','雨没有停','在镇上看到的信、物件与找到的记忆，都记在这里。\n\n牌坊檐下，像是传来了一小段走调的曲子。');
+  add('灵佛镇 · 足迹','已走过的地点',Object.keys(s.visited).filter(k=>s.visited[k]).map(nameOfNode).join('　／　'));
   panel('林小盏 · 雨夜记事','手记',parent=>{
-   const memories=Object.entries($state().memories||{});
-   if(!memories.length)line(parent,'纸页暂时空着。到各处调查，留下的线索会记在这里。');
-   const list=make('div','entries');
-   for(const [id,m] of memories){const title=m?.title||m?.label||id,b=btn(title,()=>panel('手记 · 一页记事',title,p=>{plate(p,m?.art,title);line(p,typeof m==='string'?m:m?.text,'note');p.append(btn('返回手记',journal,'mini secondary'))}),'row-button');list.append(b)}
-   parent.append(list);
-   const visited=Object.keys($state().visited||{}).filter(k=>$state().visited[k]);
-   if(visited.length)line(parent,`已走过：${visited.map(nameOfNode).join('、')}`,'caption');
-   const old=Object.entries(eng.codex?.memories||{}).filter(([id])=>!$state().memories?.[id]);
-   const endings=Object.keys(eng.codex?.endings||{}).filter(k=>eng.codex.endings[k]);
-   if(old.length||endings.length){
-    parent.append(make('div','group-label','历次烟火志'));
-    if(old.length)line(parent,`过去收录 ${old.length} 条，不计入本周目的条件。`,'caption');
-    for(const [id,m] of old){const title=m?.title||id;parent.append(btn(title,()=>panel('历次烟火志',title,p=>{line(p,m?.text,'note');p.append(btn('返回手记',journal,'mini secondary'))}),'row-button'))}
-    if(endings.length)line(parent,`已见结局：${endings.map(k=>eng.data.endings?.[k]?.title||k).join('、')}`,'caption');
+   let page=0,x=0,y=0;
+   const book=make('div','journal-spread'),index=make('nav','journal-index'),leaf=make('section','journal-leaf'),cover=make('div','journal-cover');
+   cover.innerHTML=window.LingfoHeld.cover();cover.append(make('strong','','夜 行 手 記'));
+   leaf.tabIndex=0;leaf.setAttribute('aria-live','polite');index.setAttribute('aria-label','手记目录');
+   const nav=make('div','journal-nav'),meter=make('span'),prev=btn('上一页',()=>turn(page-1)),next=btn('下一页',()=>turn(page+1));
+   const pick=make('select');pick.setAttribute('aria-label','手记目录');
+   pages.forEach((p,i)=>{pick.add(new Option(p.title,i));index.append(btn(p.title,()=>turn(i),'entry-link'))});
+   pick.onchange=()=>turn(Number(pick.value));
+   nav.append(prev,pick,meter,next);book.append(index,leaf,cover);parent.append(book,nav);
+   function turn(i){
+    if(i<0||i>=pages.length)return;
+    const d=Math.sign(i-page);
+    if(d&&!reduced()){
+     const copy=leaf.cloneNode(true);
+     copy.className+=' turn-leaf'+(d<0?' reverse':'');copy.setAttribute('aria-hidden','true');copy.inert=true;
+     book.append(copy);copy.scrollTop=leaf.scrollTop;setTimeout(()=>copy.remove(),540);
+    }
+    page=i;const p=pages[i];pick.value=String(i);meter.textContent=(i+1)+' / '+pages.length;
+    leaf.replaceChildren(make('small','',p.category),make('h3','',p.title),make('p','',p.text));
+    leaf.scrollTop=0;prev.disabled=!i;next.disabled=i===pages.length-1;
+    [...index.children].forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
+    const entry=index.children[i];if(entry.offsetTop<index.scrollTop||entry.offsetTop+entry.offsetHeight>index.scrollTop+index.clientHeight)index.scrollTop=entry.offsetTop;
    }
+   journalKey=e=>{
+    if(e.target===pick)return;
+    if(['ArrowRight','ArrowLeft','KeyJ'].includes(e.code)){
+     e.preventDefault();e.stopImmediatePropagation();if(e.code==='KeyJ'){if(!e.repeat)dialog.close()}else turn(page+(e.code==='ArrowRight'?1:-1));
+    }
+   };
+   leaf.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+   leaf.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(e.changedTouches[0].clientY-y)*1.4)turn(page-Math.sign(dx))},{passive:true});
+   turn(0);
   });
  }
  function inventory(){
@@ -601,6 +648,7 @@
  function help(){
   panel('灵佛镇 · 夜行须知','怎么走、怎么看',p=>{
    line(p,'全景中按一下鼠标中键，移动鼠标即可环视。再按中键或 Esc 退出。也可右键拖动，或按左右方向键转头。固定画面不会旋转。W / A / S / D 只在画面上对应字签亮起时生效。左键点字签走路，点雾圈近看。');
+   line(p,'6 打开行囊，滚轮向下或按 Page Down 查看任务物件，向上返回。J 打开手记，用左右方向键翻页。进入游戏后按 F9 可在隔离存档中测试，再按一次恢复正式进度。');
    line(p,'滚轮、＋／－ 可放大与缩小，点倍率立即复位。');
    line(p,'手机拖动画面转身，点字签走路，点雾圈调查。没看到想找的出口或物件？展开右下角场景索引，选择路线即可回到路标前。近看和交谈时不会误走进下一间。');
    line(p,'M 展开或放下舆图 · Esc 收起 · 1–5 换物 · 6 或 I 行囊 · J 手记 · V 灵视 · C 呼唤玄猫');
@@ -611,7 +659,7 @@
   if(closingSound)return;
   if(!on){rain.pause();eng.setSound(false);badges();return}
   closingSound=true;
-  try{await rain.play();eng.setSound(true)}catch{eng.setSound(false);post('环境音暂不可播放。')}
+  const original=$state();try{await rain.play();if(original===$state())eng.setSound(true);else if(!$state().sound)rain.pause()}catch{if(original===$state()){eng.setSound(false);post('环境音暂不可播放。')}}
   closingSound=false;badges();
  }
  game.addEventListener('pointerdown',e=>{if($state().sound&&rain.paused&&!e.target.closest('#sound'))void sound(true)},{once:true});
@@ -622,7 +670,7 @@
  $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
  $('journal').onclick=$('heroReaction').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',()=>{if(access.open)stopLook();schedule()});
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.classList.remove('field-bag');game.classList.remove('packing');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.classList.remove('field-bag','notebook');game.classList.remove('packing');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
  function changeZoom(value){
   if(dialog.open||!window.LingfoBoot?.active||overlay?.holdingMap?.())return;
@@ -642,7 +690,7 @@
  let free=null,edgeFrame=0,hintTimer=0,taught=false,motionTimeout=0,settling=false;
  try{taught=localStorage.getItem('lingfo.look-tip.v1')==='seen'}catch{}
  function teach(){
-  if(taught)return;
+  if(taught||eng.debug.active)return;
   taught=true;try{localStorage.setItem('lingfo.look-tip.v1','seen')}catch{}
   $('mouseLesson').hidden=false;
   hintTimer=setTimeout(()=>{$('mouseLesson').hidden=true},4100);
@@ -695,6 +743,52 @@
  window.addEventListener('pagehide',stopLook);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLook()});
  document.addEventListener('pointerleave',()=>{if(free)stopLook()});
+ const debugButton=btn('测试存档 · 检查 / F9 退出',inspect,'debug-badge');
+ debugButton.hidden=true;game.append(debugButton);
+ let previousCamera=null;
+ function inspect(){
+  if(!eng.debug.active)return;
+  panel('隔离测试 · F9 退出并恢复正式进度','开发者模式',p=>{
+   const s=$state();
+   line(p,[$room().title+'  /  '+s.room,'第 '+s.act+' 幕','信任 '+s.trust,'记忆 '+Object.keys(s.memories).length,'结局 '+(s.ending||'未定')].join('　'),'note');
+   const list=make('select','debug-select');list.setAttribute('aria-label','跳转场景');
+   for(const [id,n] of Object.entries(eng.data.nodes))list.add(new Option(n.title+' · '+id,id,false,id===s.room));
+   p.append(list,btn('跳转',()=>{
+    if(!eng.debug.jump(list.value))return;
+    dialog.close();renderingEnding=false;roomId='';render(true);
+   }),btn('补齐八件随身物品',()=>{eng.debug.provision();render();inspect()}),btn('继续测试',()=>dialog.close(),'mini secondary'));
+   for(const [label,values] of [
+    ['出口',exits.map(e=>(e.key||'·').toUpperCase()+' '+nameOfNode(e.to)+(allowed(e)?'（通）':'（锁）'))],
+    ['随身与任务物件',Object.keys(s.items).map(id=>nameOfItem(id)+' × '+s.items[id])],
+    ['剧情标记',Object.keys(s.flags).filter(k=>s.flags[k])],
+    ['已解机关与调查',Object.keys(s.seen).filter(k=>s.seen[k])],
+    ['记忆',Object.values(s.memories).map(m=>m.title||m)]
+   ]){p.append(make('div','group-label',label));line(p,values.join('、')||'暂无','caption')}
+   p.append(btn('退出开发者模式',toggleDebug));
+  });
+ }
+ function toggleDebug(){
+  clearTimeout(stepTimer);clearTimeout(moveTimer);travelling=false;game.classList.remove('walk-step','packing');
+  stopLook();++popupRevision;access.open=false;
+  if(dialog.open)dialog.close();
+  if(!eng.debug.active)previousCamera={zoom:zoomAim,tilt,flatX,flatY,yaw:heading()};
+  const active=eng.debug.toggle();
+  debugButton.hidden=!active;renderingEnding=false;
+  overlay?.reset();roomId='';roomSignature='';render(true);
+  if(active){if(dialog.open)dialog.close();inspect()}
+  else{
+   const c=previousCamera;zoom=zoomAim=c.zoom;tilt=c.tilt;flatX=c.flatX;flatY=c.flatY;currentLook=c.yaw;
+   if(!$state().sound)rain.pause();else if(rain.paused)void sound(true);
+   post('已恢复正式进度。');schedule();
+  }
+ }
+ window.addEventListener('keydown',e=>{
+  if(!window.LingfoBoot?.active)return;
+  if(e.code==='F9'||e.key==='F9'){
+   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleDebug();
+  }else if(e.code==='Escape'&&(free||drag)){e.preventDefault();e.stopImmediatePropagation();stopLook()}
+  else if(dialog.open&&dialog.classList.contains('notebook'))journalKey(e);
+ },true);
  view.addEventListener('pointerdown',e=>{
   if(!window.LingfoBoot?.active||document.hidden||dialog.open||access.open||travelling||drag||!nav.gesture(e)||(e.pointerType!=='mouse'&&e.target.closest('button')))return;
   if($room()?.flat&&(zoom<=1||e.pointerType==='mouse'))return;
@@ -717,7 +811,7 @@
  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,release);
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;
-  if(!window.LingfoBoot?.active||dialog.open||overlay?.holdingMap?.()||e.defaultPrevented)return;
+  if(!window.LingfoBoot?.active||dialog.open||overlay?.holdingMap?.()||e.defaultPrevented||travelling&&!["KeyM","KeyJ","Digit6","KeyI"].includes(e.code))return;
   if(e.code==='Escape'&&(free||drag)){e.preventDefault();stopLook();return}
   if(!e.repeat&&overlay?.key?.(e))return;
   if(['Equal','Minus','NumpadAdd','NumpadSubtract','Digit0'].includes(e.code)){e.preventDefault();changeZoom(e.code==='Digit0'?1:zoomAim+(['Equal','NumpadAdd'].includes(e.code)?.25:-.25));return}
@@ -740,7 +834,7 @@
  },1500);
  window.LingfoBoot.onEnter(({mode})=>{
   render(true);
-  if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。点雾圈调查，按亮起的字签走。');eng.markIntro?.();reaction(false)}
+  if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。檐下有只八音盒，点雾圈调查。按亮起的字签走。');eng.markIntro?.();reaction(false)}
   else if(!$state().ending)post('雨还没停。碰到雾圈可近看，右下角也能打开索引。');
   if($state().sound&&rain.paused)void sound(true);
  });

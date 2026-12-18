@@ -20,7 +20,8 @@
   item_needle:'朱砂穿线针',item_watch_pass:'巡夜放行牌',item_wish_ledger_page:'镇民许愿名册残页',
   item_cracked_tablet:'裂纹牌位',item_rusty_iron_key:'生锈铁钥匙',item_cinnabar_talisman:'朱砂黄符',
   item_bronze_ruler:'残缺青铜法尺',item_cat_bell:'黑猫引灵铃',item_boat_letter:'未寄出的家书',
-  item_ferry_stub:'旧船票',item_red_thread:'未断的红线'
+  item_ferry_stub:'旧船票',item_red_thread:'未断的红线',
+  item_music_box:'檐雨八音盒',item_post_key:'梅花铜钥'
  };
  const nodes=[
   {id:'gate',title:'入镇牌坊',desc:'末班车没有开走的声音。手机定格在 00:00，回头只剩雾。',art:'gate.webp',exits:[
@@ -30,6 +31,7 @@
     choice('把玄猫抱紧，先查清来路','“不是非求谁给我一条路。” 玄猫在她腕上蹭了一下。',{trust:1,give:['item_oil_lamp'],flags:['vow_help'],notice:'黄铜油灯已在行囊。'},'prologue_choice'),
     choice('记住视频里的许愿话','她没有照念，只把那句“从此不用愁”记进手记。心底竟有一瞬觉得轻松。',{yang:4,give:['item_oil_lamp'],flags:['vow_price'],notice:'黄铜油灯已在行囊。'},'prologue_choice')
    ]),
+   read('rain_music','拾起檐下的八音盒','雨水一滴一滴敲在木盒上。盒底刻着一枚梅花，与十字路口的寄存柜锁眼一样。\n打开行囊（6），向下翻到任务物件，查看檐雨八音盒。',{once:true,effect:{give:['item_music_box'],flags:['rain_music_found'],notice:'收好八音盒。按 6，向下翻到任务物件破解。'}}),
    read('ticket','翻开手机与末班车票','零点。没有信号，也没有未接来电。车票背面夹着一枚旧铜钱，比刚才找回来的硬币多一层霉绿。',{art:ART,once:true,effect:{give:['item_copper'],notice:'拾到民国铜钱。'}}),
    read('sign','掀开失灵的打卡牌','灯箱熄了，玻璃仍亮着一句广告。玄猫盯着的却是背后的朱字：“入此坊者，只记生辰，不计归期。”',{art:ART,need:['vision'],hint:'让玄猫看看灯箱背后。'}),
    memory('01','民国廿一年修路功德残碑','二十七户终于凑齐修路钱。最末一笔只有三文，挑夫赵二。刻字的人没有把他挤进角落。碑脚还剩半句：“愿往来旅人夜行不迷。”'),
@@ -39,6 +41,7 @@
   {id:'street',title:'十字路口',desc:'面汤不冒热气；锣响过，大街上的雨仍停在同一拍。',art:'street.webp',exits:[
    ex('w','street_north','直走：大街北口'),ex('a','shop_gate','向左：纸扎铺门外'),ex('d','bridge','向右：东石拱桥'),ex('s','gate','掉头：入镇牌坊')
   ],actions:[
+   read('rain_locker','查看梅花寄存柜','铜钥在锁里转了半圈。一封信从柜缝里滑到脚边。\n“小盏，我替你留了回程的车钱。灯灭了也别慌，记着家门前那三声雨。”\n信纸下压着一份止血散。',{need:[['item:item_post_key','flag:rain_music_open']],hint:'锁孔是梅花形的。回入镇牌坊找檐下的八音盒，在行囊里破解。',once:true,effect:{give:['item_healing_powder'],flags:['rain_locker_open'],notice:'寄存柜已打开。取出止血散，信的内容记入手记。'}}),
    talk('zhao','与赵师傅交谈','zhao','他替她把长凳拖出来，凳面早已被第二个人坐热。“年轻人总该吃碗热的。先吃，账以后再说。”他抬头却问门口：“小梁，今天还去看电灯吗？”',[
     choice('替他擦净赊账板，不留下学生姓名','赵师傅忽然不笑了，用围裙擦过眼睛，只把下一碗面的铜钱压进她手里。“别叫他回来还。雾起前，他是有地方可去的。”',{give:['item_tea'],trust:2,flags:['vow_help','zhao_debt_erased'],notice:'得到粗茶；记下赵师傅不愿声张的恩情。'},'zhao_choice'),
     choice('替他照价记账，换一壶灯油','他把她的名字写进账本，手抖了一下。“有了价，总比欠着强。”灯油里浮着一行她没有写过的名字。',{give:['item_lamp_oil'],yang:-7,flags:['vow_price','zhao_debt_recorded'],notice:'得到灯油，但赊账板记下了你的名字。'},'zhao_choice')
@@ -176,11 +179,11 @@
   for(const a of n.actions){const p=actions[a.id];if(p)Object.assign(a,{u:p[0],v:p[1]});}
  };
  place('gate',{w:[.5,.563],d:[.76,.615]},{
-  prologue:[.45,.555],ticket:[.552,.548],sign:[.727,.64],memory_01:[.308,.64],
+  rain_music:[.486,.468],prologue:[.45,.555],ticket:[.552,.548],sign:[.727,.64],memory_01:[.308,.64],
   gate_fog:[.035,.62],gate_cats_shadow:[.58,.335]
  });
  place('street',{w:[.509,.56],a:[.292,.59],d:[.898,.588],s:[.005,.59]},{
-  zhao:[.197,.56],geng:[.623,.58],memory_02:[.227,.455],postbox:[.891,.72],
+  rain_locker:[.471,.487],zhao:[.197,.56],geng:[.623,.58],memory_02:[.227,.455],postbox:[.891,.72],
   vending:[.77,.52],street_trade:[.129,.65],apothecary_tip:[.728,.44]
  });
  place('street_north',{w:[.447,.54],a:[.087,.628],d:[.715,.613],s:[.006,.615]},{
