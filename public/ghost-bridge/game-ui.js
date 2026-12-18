@@ -8,7 +8,12 @@
  const $state=()=>eng.state,$room=()=>eng.room();
  const fgLight=window.LingfoForegroundLight?.mount(document,game);
  const workshop=window.LingfoWorkshop,workshopView=window.LingfoWorkshopView,guide=window.LingfoTownGuide,rough=window.LingfoRoughCG,npcs=window.LingfoNpcStage;
- let filmPlayer=null,filmExit=null;
+ let filmPlayer=null,filmExit=null,brideScore=false;
+ const score=window.LingfoSceneScore?.create(document);
+ function updateScore(){
+  score?.update({room:$state().room,enabled:$state().sound&&!rain.paused,
+   quiet:!!filmPlayer||!!$state().ending||document.hidden,duck:dialog.open,bride:brideScore});
+ }
  const flags=()=>$state().flags||{};
  const cn=['序','壹','贰','叁','肆','伍'];
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
@@ -346,7 +351,7 @@
   arrival.classList.add('arriving');arrivalTimeout=setTimeout(()=>arrival.classList.remove('arriving'),3400);
   status.classList.remove('live');clearTimeout(toastTimer);
   reaction($state().vision||$state().sanity<55||n.id==='shop_gate'&&$state().visits?.shop_gate>1);
-  roomId=n.id||$state().room;tilt=0;zoom=zoomAim=1;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
+  brideScore=false;roomId=n.id||$state().room;tilt=0;zoom=zoomAim=1;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
   game.style.setProperty('--flat-x','0px');game.style.setProperty('--flat-y','0px');
   activeArt=image(roomArt(n,$state()));game.dataset.room=roomId;game.dataset.camera=camera();game.classList.toggle('band-view',camera()==='band');game.classList.toggle('limited',!!n.flat);game.classList.toggle('indoor',!!n.indoor||!!n.flat);
   if(n.flat&&activeArt?.state==='ready'){still.src=activeArt.el.src;still.classList.remove('under');board.hidden=true}
@@ -381,6 +386,7 @@
   const sig=[roomId,s.vision,...exits.map(e=>`${e._eid}:${e._blocked}`),...acts.map(a=>`${a.id}:${a._blocked}`)].join('|');
   if(force||changed||roomSignature!==sig){roomSignature=sig;drawActions(n)}
   $('saveStatus').textContent=eng.debug.active?'测试中 · 不写入正式进度':'本机进度自动保存';overlay?.update?.();
+  updateScore();
   if(s.ending&&!renderingEnding){const d=(eng.data.endings||{})[s.ending]||{title:s.ending};ending(d)}
   schedule();
  }
@@ -482,6 +488,7 @@
   const out=eng.interact(a.id);
   response(out,{show:true,action:a});
   if(out?.ok&&!out.dialog&&!$state().ending&&(a.text||a.puzzle||a.choices))openAction(a);
+  if(a.id==='bridge_bride'&&out?.ok&&dialog.open){score?.rewindBride();brideScore=true;updateScore()}
  }
  function paperSound(shape){
   if(rain.paused||!window.AudioContext)return;
@@ -561,7 +568,7 @@
   filmPlayer?.focus();return true;
  }
  function panel(kicker,title,fill){
-  filmPlayer?.stop();filmPlayer=null;filmExit=null;
+  filmPlayer?.stop();filmPlayer=null;filmExit=null;brideScore=false;
   stopLook();access.open=false;
   dialog.classList.toggle('rc-active',kicker.startsWith('分镜试播'));
   dialog.classList.toggle('notebook',title==='手记');
@@ -573,7 +580,7 @@
   ++popupRevision;dialog.classList.remove('close-look','object-scene');
   dialog.classList.toggle('cutscene',kicker==='明灯传 · 结局'||kicker==='序幕 · 零点末班车');
   $('panelKicker').textContent=kicker||'';$('panelTitle').textContent=title||'调查';body.replaceChildren();
-  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;light();
+  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;light();updateScore();
  }
  function openMessage(title,text){panel($room()?.title||'灵佛镇',title,parent=>{line(parent,text,'note');parent.append(btn('继续探索',()=>dialog.close()))})}
  function plate(parent,art,caption,onError){
@@ -930,15 +937,25 @@
    line(p,'滚轮、＋／－ 可放大与缩小，点倍率立即复位。');
    line(p,'手机拖动画面转身，点字签走路，点雾圈调查。没看到想找的出口或物件？展开右下角场景索引，选择路线即可回到路标前。近看和交谈时不会误走进下一间。');
    line(p,'M 展开或放下舆图 · Esc 收起 · 1–5 换物 · 6 或 I 行囊 · J 手记 · V 灵视 · C 呼唤玄猫');
-   p.append(btn('回到雨夜',()=>dialog.close()),btn('重新入镇…',requestReset,'mini secondary'));
+   p.append(btn('回到雨夜',()=>dialog.close()),btn('音乐署名',musicCredits,'mini secondary'),btn('重新入镇…',requestReset,'mini secondary'));
+  });
+ }
+ function musicCredits(){
+  panel('灵佛镇 · 音乐署名','音乐与许可',p=>{
+   for(const track of window.LingfoSceneScore?.credits||[]){
+    const row=make('p','note'),source=make('a','',track.name+' · '+track.author),terms=make('a','','CC BY 4.0');
+    for(const [a,url] of [[source,track.url],[terms,track.license]]){a.href=url;a.target='_blank';a.rel='noopener noreferrer'}
+    row.append(source,' · ',terms,' · 节选、淡入淡出与音量调整');p.append(row);
+   }
+   p.append(btn('返回操作说明',help));
   });
  }
  async function sound(on=!$state().sound){
   if(closingSound)return;
-  if(!on){rain.pause();eng.setSound(false);badges();return}
+  if(!on){rain.pause();eng.setSound(false);badges();updateScore();return}
   closingSound=true;
   const original=$state();try{await rain.play();if(original===$state())eng.setSound(true);else if(!$state().sound)rain.pause()}catch{if(original===$state()){eng.setSound(false);post('环境音暂不可播放。')}}
-  closingSound=false;badges();
+  closingSound=false;badges();updateScore();
  }
  game.addEventListener('pointerdown',e=>{if($state().sound&&rain.paused&&!e.target.closest('#sound'))void sound(true)},{once:true});
  const mode=()=>{const result=eng.toggleVision();if(result?.ok)reaction(!!$state().vision);return result};
@@ -948,7 +965,7 @@
  $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
  $('journal').onclick=$('heroReaction').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',()=>{if(access.open)stopLook();schedule()});
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener('close',()=>{if(dialog.open)return;filmPlayer?.stop();filmPlayer=null;filmExit=null;dialog.classList.remove('field-bag','notebook','object-scene');game.classList.remove('packing','gal-active');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;filmPlayer?.stop();filmPlayer=null;filmExit=null;brideScore=false;updateScore();dialog.classList.remove('field-bag','notebook','object-scene');game.classList.remove('packing','gal-active');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
  function changeZoom(value){
   if(dialog.open||!window.LingfoBoot?.active||overlay?.holdingMap?.())return;
@@ -1015,7 +1032,7 @@
  window.addEventListener('mousemove',e=>pointerLook.move(e));
  window.addEventListener('blur',stopLook);
  window.addEventListener('pagehide',stopLook);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLook()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLook();updateScore()});
  const debugButton=btn('测试存档 · 检查 / F9 退出',inspect,'debug-badge');
  debugButton.hidden=true;game.append(debugButton);
  let previousCamera=null;
@@ -1093,7 +1110,7 @@
   if(active){if(dialog.open)dialog.close();inspect()}
   else{
    const c=previousCamera;zoom=zoomAim=c.zoom;tilt=c.tilt;flatX=c.flatX;flatY=c.flatY;currentLook=c.yaw;
-   if(!$state().sound)rain.pause();else if(rain.paused)void sound(true);
+   if(!$state().sound)rain.pause();else if(rain.paused)void sound(true);updateScore();
    post('已恢复正式进度。');schedule();
   }
  }

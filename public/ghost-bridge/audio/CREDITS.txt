@@ -1,0 +1,17 @@
+《明灯传·极乐之梦》场景音乐 · Credits
+
+“Ripples”, “Eastern Thought”, “The House of Leaves”
+by Kevin MacLeod (incompetech.com), licensed under Creative Commons
+Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+
+Original source pages:
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100691
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100682
+https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100710
+
+This game uses excerpts in Ogg Vorbis with edits for fades, level, and
+length. bride-cue.ogg is a separate short excerpt from “Eastern Thought”.
+No composer endorsement is implied. These credits apply to the listed
+music only, not to any other game assets.
+
+葛东琪《囍》未接入、未打包；待取得适用于游戏的许可。
