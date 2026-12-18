@@ -1,0 +1,11 @@
+/* Hand and prop are graded independently; the lamp flame remains emissive. */
+.foreground-filters{position:absolute;width:0;height:0;pointer-events:none;overflow:hidden}
+#game .world-grip,#game.spirit .world-grip{filter:drop-shadow(0 2px 4px #0505085c)}
+.world-grip .hand-sprite{filter:url(#fg-hand-shade)}
+.world-grip [data-grip]{filter:url(#fg-prop-shade)}
+.world-grip[data-item=item_oil_lamp] [data-grip]{filter:url(#fg-prop-shade) drop-shadow(0 0 2px #c57f3150)}
+.world-grip .held-flame{opacity:.7}
+.world-grip .hand-lamp-rim{display:none;filter:url(#fg-lamp-rim);opacity:.60}
+.world-grip[data-item=item_oil_lamp] .hand-lamp-rim{display:inline}
+#game.spirit .world-grip[data-item=item_oil_lamp] .hand-lamp-rim{opacity:.33}
+#panel.handmap .paper-grip{filter:url(#fg-map-hand) drop-shadow(1px 2px 3px #150d0b61)}

@@ -6,6 +6,7 @@
  const sceneTitle=$('placeName'),desc=$('placeDesc'),status=$('status');
  if(!eng){status.textContent='没有读到游戏资料。请重新载入完整版本。';return}
  const $state=()=>eng.state,$room=()=>eng.room();
+ const fgLight=window.LingfoForegroundLight?.mount(document,game);
  const flags=()=>$state().flags||{};
  const cn=['序','壹','贰','叁','肆','伍'];
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
@@ -155,6 +156,7 @@
   $('turn').hidden=!!n.flat;$('lookCenter').textContent=n.flat?'视野':`${Math.round(pan.wrap(heading()-(n.yaw??180)))%360}°`;
   $('lookCenter').title='重置视角 · 当前可水平旋转一整周';
   view.dataset.yaw=heading().toFixed(1);
+  if(rec?.state==='ready')fgLight?.sync({source:rec.el,w,h,flat:!!n.flat,heading:heading(),tilt,zoom,pan,flatX,flatY,n,vision:!!$state().vision});
   paintedPitch=tilt;paintWidth=w;paintHeight=h;
   position(w,h);
  }

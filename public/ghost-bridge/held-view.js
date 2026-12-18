@@ -52,14 +52,15 @@
  function grip(profile){
   const pose=handProfiles[profile];
   const {source,target,contact,angle,scale,mirror,w,h}=pose;
-  return `<g data-mesh="right-hand" data-grip-profile="${profile}" transform="translate(${target.join(' ')}) rotate(${angle}) scale(${mirror?-scale:scale} ${scale}) translate(${-contact[0]} ${-contact[1]})"><image class="hand-sprite" href="./art/${source}" width="${w}" height="${h}"/></g>`;
+  const lamp=profile==='hook'?'<defs><radialGradient id="fg-contact-gradient" gradientUnits="userSpaceOnUse" cx="'+contact[0]+'" cy="'+(contact[1]+65)+'" r="265"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".45" stop-color="#fff" stop-opacity=".48"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="fg-contact-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="url(#fg-contact-gradient)"/></mask></defs><image class="hand-lamp-rim" mask="url(#fg-contact-mask)" href="./art/'+source+'" width="'+w+'" height="'+h+'"/>':'';
+  return `<g data-mesh="right-hand" data-grip-profile="${profile}" transform="translate(${target.join(' ')}) rotate(${angle}) scale(${mirror?-scale:scale} ${scale}) translate(${-contact[0]} ${-contact[1]})"><image class="hand-sprite" href="./art/${source}" width="${w}" height="${h}"/>${lamp}</g>`;
  }
  function carried(id){
   const p=pose(id);if(!p)return '';
   const {target}=handProfiles[p.profile];
   const prop=sprite(id,p.width/2,0,p.height);
   const light=id==='item_oil_lamp'
-   ?`<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="${target[0]}" cy="${target[1]+124}" r="65" fill="url(#wick)"/>`:'';
+   ?`<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="${target[0]}" cy="${target[1]+124}" r="48" fill="url(#wick)"/>`:'';
   return `${light}<g data-grip="${id}" transform="translate(${target.join(' ')}) rotate(${p.angle}) translate(${-p.x} ${-p.y})">${prop}</g>${grip(p.profile)}`;
  }
  function attach({doc,eng}){
