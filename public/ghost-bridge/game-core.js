@@ -14,7 +14,8 @@
   const chapters=root.LingfoActs||[];
   const nodes=chapters.flatMap(c=>c.nodes||[]).map(n=>{
     const extra=[...(root.LingfoTraces?.actions[n.id]||[]),...(root.LingfoWorkshop?.actions[n.id]||[])];
-    return [n.id,extra.length?{...n,actions:[...(n.actions||[]),...extra]}:n];
+    const camera=root.LingfoTownGuide?.mode(n.id);
+    return [n.id,camera||extra.length?{...n,...(camera?{camera,flat:camera==='fixed'}:{}),actions:[...(n.actions||[]),...extra]}:n];
   });
   const data={nodes:Object.fromEntries(nodes),
     items:Object.assign({},defaults,...chapters.map(c=>c.items||{})),
@@ -178,6 +179,15 @@
       if(s.ending||!a?.trace||!lock||!s.seen[id]||s.seen[token])return response(false,'匣里没有可拿的东西。');
       return response(true,effect({give:[lock.item],notice:'已收下 '+data.items[lock.item]+'。'},token));
     }
+    function inferEvidence(id,values){
+      const api=root.LingfoEvidence,c=api?.cases[id];
+      if(s.ending||!c)return response(false,'今夜的手札不能再添这页。');
+      const status=api.verify(c,s,data,values);
+      if(status==='incomplete')return response(false,'还有没有拿到的证据，先去现场找。');
+      if(status!=='correct')return response(false,'这组字没有对上，试着对照证据的位置和顺序。');
+      if(!s.seen['inference_'+id]){s.seen['inference_'+id]=true;save()}
+      return response(true,'手札已记下一条推论，机关仍要回现场亲手试。');
+    }
     function ending(intent){
       const k=(intent==='stay'||s.yang<=0||s.sanity<=0)?'bad':intent==='break'&&
         passport.every(i=>s.items[i]>0)&&Object.keys(s.memories).length>=6&&s.flags.seal_3?'true':'normal';
@@ -250,7 +260,7 @@
         s.vision=!s.vision;if(s.vision){s.flags.spirit_seen=true;adjust(-.4,-.4);}
         save();return response(true,s.vision?'猫瞳里浮出另一座镇。':'灯焰归于暖黄。');
       },
-      tick,cat,notePhysical,collectTrace,paperObject,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
+      tick,cat,notePhysical,collectTrace,paperObject,inferEvidence,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
       setSound(on){s.sound=!!on;save()},
       markIntro(){s.shownIntro=true;save()},
       save};
@@ -259,10 +269,13 @@
   // Keep all existing UI consumers on a single facade. The rehearsal session
   // owns its state, codex and timers, and has no access to the real storage.
   const player=createSession(store);
-  let sandbox=null;
+  let sandbox=null,artPreview=false;
   const debug={
     get active(){return sandbox!==null},
+    get artPreview(){return !!sandbox&&artPreview},
+    unlockArt(){if(!sandbox)return false;artPreview=true;return true},
     toggle(){
+      artPreview=false;
       if(sandbox){sandbox.flush();sandbox=null;return false}
       player.flush();
       const snapshot={[KEY]:JSON.stringify(player.state),[PROFILE]:JSON.stringify(player.codex)};

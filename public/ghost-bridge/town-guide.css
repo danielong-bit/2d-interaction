@@ -1,0 +1,38 @@
+.game.band-view .still{inset:auto;left:var(--band-left,0px);top:var(--band-top,0px);width:var(--band-width,100%);height:var(--band-height,100%);max-width:none;object-fit:fill;transform:none}
+.game.band-view:not(.free-look) .look-sign span{color:#d8bc91}
+#nearbyGuide{position:absolute;z-index:6;right:max(24px,env(safe-area-inset-right));top:calc(77px + env(safe-area-inset-top));width:clamp(175px,17vw,226px);background:linear-gradient(125deg,#251913ed,#161513e8 69%,#191411ec);border:1px solid #9a755d84;box-shadow:0 6px 24px #080705a0;color:#e7cfac;border-radius:3px;font:12px/1.35 var(--serif,serif);overflow:hidden}
+#nearbyGuide[hidden]{display:none}
+.near-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 8px;background:#65362c36;color:#e2c09a;min-height:23px;font-size:11px;letter-spacing:.13em}
+.near-head button,.near-help,.near-compass button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:4px}
+.near-head button{min-width:24px;letter-spacing:0}
+.near-compass{display:grid;grid-template-columns:1fr .95fr 1fr;grid-template-rows:29px 32px 29px;align-items:center;justify-items:stretch;gap:1px;text-align:center;padding:1px 3px;background:repeating-linear-gradient(112deg,#a68c6530 0px,#a68c6530 1px,transparent 1px,transparent 30px)}
+.near-compass button{border-radius:2px;color:#e8cfac;min-width:0;line-height:1.07;height:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.near-compass button:hover,.near-compass button:focus-visible,.near-help:hover{background:#633b32;color:#fff0cf}
+.near-compass button[data-open=false]{color:#ab9783}
+.near-compass kbd{font:600 9px/1 var(--serif,serif);border:1px solid #b08a6080;border-radius:2px;display:inline-block;padding:2px 3px;margin-right:2px}
+.near-compass button[data-lit=true] kbd{background:#773e31;color:#ffe4be}
+.near-compass button[data-open=false] kbd{border-style:dashed}
+.near-center{grid-column:2;grid-row:2;background:#66362d82;border:1px solid #a06e57;border-radius:2px;padding:3px 2px;font-size:10px;align-self:center}
+.near-center span{display:block;color:#f1bd8b;font-size:8px;letter-spacing:.17em}
+.near-n{grid-area:1/2}.near-w{grid-area:2/1}.near-e{grid-area:2/3}.near-s{grid-area:3/2}
+.near-now{font-size:12px;margin:0;padding:6px 8px 3px;border-top:1px solid #8e695445;color:#ecdbbe}
+.near-now span{display:block;color:#c09774;font-size:9px;margin-bottom:2px;letter-spacing:.17em}
+.near-help{display:block;text-align:left;margin:0 4px 3px;color:#dcb98e}
+.near-extra{font-size:11px;color:#d6c1a5;padding:0 8px 8px;margin:0}
+.near-extra[hidden],#nearbyGuide[data-folded=true] .near-compass,#nearbyGuide[data-folded=true] .near-help,#nearbyGuide[data-folded=true] .near-extra{display:none}
+.game.holding-map #nearbyGuide{visibility:hidden}
+@media(max-width:680px){#nearbyGuide{right:7px;top:calc(51px + env(safe-area-inset-top));width:133px}.near-head{font-size:9px;padding:2px 4px}.near-compass{font-size:9px;padding:0 2px;grid-template-rows:22px 29px 22px}.near-compass kbd{font-size:8px;padding:1px;margin-right:1px}.near-center{font-size:8px}.near-now{font-size:10px;padding:4px}.near-help,.near-extra{font-size:9px}}
+@media(max-height:490px) and (orientation:landscape){#nearbyGuide{top:calc(50px + env(safe-area-inset-top));width:145px}.near-compass{grid-template-rows:18px 26px 18px;font-size:9px}.near-extra{font-size:9px}.near-now{font-size:10px}}
+
+#bandTiles{position:absolute;inset:0;pointer-events:none}#bandTiles img{position:absolute;max-width:none}
+.game.spirit #bandTiles{filter:saturate(.52) hue-rotate(-19deg) sepia(.22) contrast(1.14) brightness(.88)}
+#game .zoom-control{right:calc(max(24px,env(safe-area-inset-right)) + clamp(175px,17vw,226px) + 9px);top:calc(77px + env(safe-area-inset-top))}
+@media(max-width:680px){#game .zoom-control{right:148px;top:calc(51px + env(safe-area-inset-top))}#game .zoom-control button{min-height:27px;min-width:27px}#game .zoom-control button:nth-child(2){min-width:38px}}
+@media(max-height:490px) and (orientation:landscape){#game .zoom-control{right:calc(max(24px,env(safe-area-inset-right)) + 154px);top:calc(50px + env(safe-area-inset-top))}}
+@media(max-width:355px) and (orientation:portrait){#game .zoom-control{top:auto;bottom:calc(112px + env(safe-area-inset-bottom));right:auto;left:9px}}
+@media(max-width:680px){
+ .near-compass{grid-template-rows:28px 32px 28px}
+ .near-compass button{display:grid;grid-template-rows:11px auto;place-items:center;align-content:center;padding:1px;font-size:9px}
+ .near-compass button span{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .near-compass kbd{margin:0}
+}

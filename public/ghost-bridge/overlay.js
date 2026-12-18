@@ -7,7 +7,7 @@
  const people=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
  const peopleNames=['林小盏与玄猫','赵师傅','老耿','孙大夫','孙掌柜','沈先生与小梁','船夫老蒋','智净法师','无面新娘'];
  const portraits={linxiaozhan:'lin',zhijing:'monk',sun:'shop',apothecary:'doctor'};
- const ends=['true','normal','bad'];
+ const ends=['true','normal','bad'],catalog=root.LingfoArtCatalog;
  const marks={
   gate:[45,86,'牌坊'],street:[45,53,'十字路口'],street_north:[45,33,'大街北口'],alley:[26,72,'夾巷'],doctor:[12,61,'百草堂'],
   school:[15,43,'學校'],house:[16,19,'老宅外院'],temple:[50,15,'古寺山門'],
@@ -49,7 +49,8 @@
   const c=eng.codex||{},s=eng.state||{},data=eng.data||{};
   return {
    places:Object.values(data.nodes||{}).filter(n=>n.art&&(s.visited?.[n.id]===true||c.scenes?.[n.id]===true)),
-   people:people.map((id,i)=>({id,i,name:peopleNames[i],open:id==='lin'||c.people?.[id]===true})),
+   people:[...people,...(catalog?['echo']:[])].map((id,i)=>({id,i,name:catalog?.profile(id)?.name||peopleNames[i],open:id==='lin'||catalog?.preview(eng)||c.people?.[id]===true})),
+   cg:catalog?.scenes(eng)||[],
    endings:ends.map(id=>({id,entry:c.endings?.[id]===true||s.ending===id?data.endings?.[id]||null:null}))
   };
  }
@@ -202,6 +203,8 @@
    const im=h('img',full?'folio-photo large':'folio-photo');im.alt=label;im.loading=full?'eager':'lazy';im.decoding='async';im.src=url;parent.append(im);
   }
   function portrait(parent,p,full=false){
+   if(p.id==='echo'){photo(parent,'wandering-effigy.webp',p.name,full);return}
+
    if(p.id==='lin'&&full){
     const row=h('div','folio-lin pair');
     for(const pose of ['neutral','alarmed']){
@@ -215,10 +218,12 @@
   function plate(title,fill,note){
    pane('图鉴 · 已收录',title,el=>{fill(el);if(note)el.append(h('p','folio-muted',note));el.append(btn('返回图鉴',gallery,'folio-button folio-back'))});
   }
-  function gallery(){
+  function gallery(to){
+   if(typeof to==='string')bookTab.value=to;
    const data=galleryData(eng);
    pane('雨夜剪影 · 过目存痕','图鉴',el=>{
-    tablist(el,bookTab,[['places','走过的地方'],['people','见过的人'],['endings','结局剪影']],gallery);
+    tablist(el,bookTab,[['places','地方'],['people','角色'],...(catalog?[['cg','CG 与插画']]:[]),['endings','结局剪影']],gallery);
+    if(catalog?.preview(eng))el.append(h('p','folio-muted catalog-preview','F9 预览：只在本次开发者模式显示全部已接入素材。'));
     const grid=h('div','folio-gallery');
     function card(title,shown,listener){
      const box=btn('',listener,'folio-card');shown(box);box.append(h('strong','',title));grid.append(box);
@@ -228,11 +233,43 @@
      for(const n of data.places)card(n.title,p=>photo(p,n.art,n.title),()=>plate(n.title,p=>photo(p,n.art,n.title,true),n.desc));
      if(data.places.length<Object.keys(eng.data.nodes).length)lock('其余地点尚未到访');
     }else if(bookTab.value==='people')for(const p of data.people){
-     if(p.open)card(p.name,d=>portrait(d,p),()=>plate(p.name,g=>portrait(g,p,true),p.id==='lin'?'雨停之前，玄猫是我在这里唯一认得的朋友。':'你已与此人相遇。'));else lock('尚未相遇');
+     if(p.open)card(p.name,d=>portrait(d,p),()=>character(p));else lock('尚未相遇');
+    }else if(bookTab.value==='cg'){
+     for(const e of data.cg){
+      if(!e.open){lock(e.pending?e.name+' · 尚未接入':e.name);continue}
+      card(e.name,p=>photo(p,e.file||e.poster,e.name),()=>pane('图鉴 · '+e.kind,e.name,g=>{
+       if(e.motion){
+        const player=h('video','catalog-media');player.src='./art/'+e.motion;player.controls=true;player.playsInline=true;g.append(player);
+       }else photo(g,e.file,e.name,true);
+       if(e.intro)g.append(h('p','folio-muted',e.intro));
+       g.append(btn('返回 CG 与插画',()=>gallery('cg'),'folio-button folio-back'));
+      }));
+     }
     }else for(const {entry} of data.endings){
      if(entry)card(entry.title,p=>photo(p,entry.art,entry.title),()=>plate(entry.title,p=>photo(p,entry.art,entry.title,true),entry.text));else lock('尚未见到的结局');
     }
     el.append(grid);
+   });
+  }
+  function character(p){
+   const data=catalog?.profile(p.id);
+   if(!data){plate(p.name,g=>portrait(g,p,true),'你已与此人相遇。');return}
+   const works=data.works||[{id:'base',name:p.name+' · 现有肖像'}];
+   pane('图鉴 · 角色档案',data.name,el=>{
+    const profile=h('section','catalog-person');
+    const face=h('div','catalog-person-face');portrait(face,p);
+    const copy=h('div','catalog-person-copy');copy.append(h('h3','folio-h3',data.role),h('p','',data.bio));
+    profile.append(face,copy);el.append(profile,h('h3','folio-h3','人物图库'));
+    const imgs=h('div','folio-gallery');
+    for(const work of works){
+     const b=btn('',()=>pane('图鉴 · '+p.name,work.name,g=>{
+      if(work.file)photo(g,work.file,work.name,true);else portrait(g,p,true);
+      g.append(btn('返回 '+p.name+' 的图库',()=>character(p),'folio-button folio-back'));
+     }),'folio-card');
+     if(work.file)photo(b,work.file,work.name);else portrait(b,p);
+     b.append(h('strong','',work.name));imgs.append(b);
+    }
+    el.append(imgs,btn('返回角色一览',()=>gallery('people'),'folio-button folio-back'));
    });
   }
   function map(){
@@ -330,8 +367,8 @@
    return false;
   }
   function observe(a){
-   const id=typeof a?.portrait==='number'?people[a.portrait]:portraits[a?.portrait]||a?.portrait;
-   if(a?.kind!=='talk'||!people.includes(id)||id==='lin'||!eng.codex?.people||eng.codex.people[id])return;
+   const id=a?.id==='paper_npc_echo'?'echo':typeof a?.portrait==='number'?people[a.portrait]:portraits[a?.portrait]||a?.portrait;
+   if(a?.kind!=='talk'||!(people.includes(id)||catalog?.profile(id))||id==='lin'||!eng.codex?.people||eng.codex.people[id])return;
    eng.codex.people[id]=true;eng.save?.();
   }
   function anchor(){

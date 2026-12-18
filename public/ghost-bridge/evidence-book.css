@@ -1,0 +1,13 @@
+.journal-leaf .evidence-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:7px 0}
+.journal-leaf .proof-card{padding:5px;border:1px solid #925f41b0;color:#f1d9b2;background:#39241b;text-align:left;cursor:pointer;min-width:0}
+.journal-leaf .proof-card img{width:100%;height:56px;object-fit:cover;filter:sepia(.15) saturate(.67);display:block}
+.journal-leaf .proof-card strong,.journal-leaf .proof-card small{display:block;padding:3px;font:12px/1.3 var(--serif,serif)}
+.journal-leaf .proof-card small{color:#dfad79;font-size:10px}
+.journal-leaf .proof-view img{width:100%;max-height:190px;object-fit:contain;background:#291c16;padding:2px;border:1px solid #805336}
+.journal-leaf .proof-stamp{color:#6d2b20;border:1px solid #8d5e40;background:#c6a977;font:650 17px/1.5 var(--serif,serif);padding:3px 6px;margin:5px 0}
+.journal-leaf .inference-tools{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:7px 0 0}
+.journal-leaf .inference-tools button{cursor:pointer;background:#f1d7a881;border:1px solid #835334;color:#4d2b1d;font:650 12px/1.3 var(--serif,serif);border-radius:2px;min-height:34px;padding:3px 6px}
+.journal-leaf .inference-tools button:hover,.journal-leaf .proof-card:hover{outline:1px solid #bc7e50}
+.journal-leaf .inference-result{border-left:2px solid #8a3a2c;color:#602f24;padding:7px 8px;background:#923f2520}
+.journal-leaf p.inference-count{color:#6d4432;font-size:13px}
+.journal-leaf .inference-tools[hidden],.journal-leaf .inference-result[hidden],.journal-leaf .proof-view[hidden]{display:none}
