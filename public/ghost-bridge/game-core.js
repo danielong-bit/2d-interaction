@@ -248,6 +248,25 @@
       s.room=id;s.ending=null;s.yaw=data.nodes[id].yaw??180;s.visited[id]=true;s.visits[id]=(s.visits[id]||0)+1;
       sandbox.save();return true;
     },
+    investigations(){
+      if(!sandbox)return [];
+      return Object.values(data.nodes).flatMap(n=>(n.actions||[]).filter(a=>a.physical||a.trace).map(a=>({room:n.id,place:n.title,id:a.id,label:a.label,lock:!!a.puzzle})));
+    },
+    openInvestigation(roomId,id){
+      if(!sandbox||!owns(data.nodes,roomId))return false;
+      const a=data.nodes[roomId].actions?.find(a=>a.id===id&&(a.physical||a.trace));
+      if(!a)return false;
+      // This shortcut prepares only the isolated rehearsal state.
+      const s=sandbox.state;
+      if(!sandbox.allow(a.need)){
+        if(a.id!=='shop_drawer')return false;
+        s.flags.paper_lock_open=true;
+      }
+      debug.jump(roomId);
+      for(const key of [a.id,a.physicalNote?.id,...(a.trace?[id+'_reward']:[])])if(key)delete s.seen[key];
+      sandbox.save();
+      return true;
+    },
     provision(){
       if(!sandbox)return;
       for(const id of fieldItems)sandbox.state.items[id]=sacred.includes(id)?1:3;

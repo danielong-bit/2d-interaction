@@ -41,3 +41,18 @@ test('trace notes are collected independently and every lock requires a correct 
  }
  g.debug.toggle();assert.equal(JSON.stringify(g.state),before);
 });
+test('F9 lists all 17 inspections and prepares a locked drawer without touching the live run',()=>{
+ const {LingfoGame:g}=boot(true),original=JSON.stringify(g.state);
+ assert.equal(g.debug.investigations().length,0);
+ assert.equal(g.debug.openInvestigation('shop_shrine','shop_drawer'),false);
+ g.debug.toggle();
+ assert.equal(g.debug.investigations().length,17);
+ assert.equal(g.debug.openInvestigation('gate','shop_drawer'),false);
+ assert.equal(g.debug.openInvestigation('shop_shrine','shop_drawer'),true);
+ assert.equal(g.state.room,'shop_shrine');assert.equal(g.state.flags.paper_lock_open,true);
+ assert.equal(g.interact('shop_drawer').ok,true);assert.equal(g.state.seen.shop_drawer,true);
+ assert.equal(g.debug.openInvestigation('shop_shrine','shop_drawer'),true);
+ assert.equal(g.state.seen.shop_drawer,undefined);
+ assert.equal(g.interact('shop_drawer').dialog.replay,undefined);
+ g.debug.toggle();assert.equal(JSON.stringify(g.state),original);
+});

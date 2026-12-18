@@ -778,6 +778,16 @@
  const debugButton=btn('测试存档 · 检查 / F9 退出',inspect,'debug-badge');
  debugButton.hidden=true;game.append(debugButton);
  let previousCamera=null;
+ function jumpInvestigation(entry){
+  if(!eng.debug.openInvestigation(entry.room,entry.id))return;
+  dialog.close();renderingEnding=false;roomId='';render(true);
+  const a=$room().actions.find(a=>a.id===entry.id);
+  if(a.trace?traceClose(a):physicalClose(a)){
+   const back=btn('返回 F9 清单',inspect,'debug-investigation-back');
+   body.querySelector('.os-world')?.append(back);
+  }
+ }
+
  function inspect(){
   if(!eng.debug.active)return;
   panel('隔离测试 · F9 退出并恢复正式进度','开发者模式',p=>{
@@ -789,6 +799,16 @@
     if(!eng.debug.jump(list.value))return;
     dialog.close();renderingEnding=false;roomId='';render(true);
    }),btn('补齐八件随身物品',()=>{eng.debug.provision();render();inspect()}),btn('继续测试',()=>dialog.close(),'mini secondary'));
+   const entries=eng.debug.investigations(),catalog=make('section','debug-catalog');
+   catalog.append(make('h3','',`全屏调查直达 · ${entries.length} 处`),make('p','','点击就传送并打开特写。每次重置该物件；不会动正式存档。'));
+   const grid=make('div','debug-investigation-grid');
+   for(const e of entries){
+    const jump=btn('',()=>jumpInvestigation(e),'debug-investigation');
+    jump.dataset.inspect=e.id;
+    jump.append(make('strong','',e.label),make('small','',e.place+(e.lock?' · 机关':' · 物件')));
+    grid.append(jump);
+   }
+   catalog.append(grid);p.append(catalog);
    for(const [label,values] of [
     ['出口',exits.map(e=>(e.key||'·').toUpperCase()+' '+nameOfNode(e.to)+(allowed(e)?'（通）':'（锁）'))],
     ['随身与任务物件',Object.keys(s.items).map(id=>nameOfItem(id)+' × '+s.items[id])],
