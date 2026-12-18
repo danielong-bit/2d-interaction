@@ -212,7 +212,7 @@
   const locations = {
     school:{exits:{school_class:[.72,.51],school_archive:[.23,.49],house:[.50,.50]},actions:{school_bell:[.60,.41],school_shen:[.61,.62],school_key_gate:[.48,.58],school_slip_gate:[.52,.58]}},
     house:{exits:{house_hall:[.50,.49]},actions:{read_study:[.18,.43],house_outer_key:[.46,.56],house_outer_pass:[.54,.56]}},
-    bridge:{exits:{grave:[.50,.53],street:[0,.55],shop:[.75,.53]},actions:{bridge_invite:[.72,.63],bridge_bride:[.52,.61]}},
+    bridge:{exits:{grave:[.50,.53],street:[0,.55],shop_gate:[.75,.53]},actions:{bridge_invite:[.72,.63],bridge_bride:[.52,.61]}},
     grave:{exits:{grave_lanterns:[.52,.55],grave_mortuary:[.15,.48]},actions:{read_grave:[.56,.61],grave_door:[.16,.55],grave_thread:[.21,.58]}},
     temple:{exits:{temple_censer:[.50,.59],temple_side:[.19,.47],hall:[.51,.40]},actions:{read_mountain:[.45,.65],gilded_stage0:[.53,.43],temple_lintel:[.46,.44]}},
     temple_censer:{exits:{temple_well:[.84,.48],temple_side:[.19,.47],temple:[.04,.54]},actions:{censer_lit:[.50,.59],censer_marks:[.54,.63],moon_open:[.83,.54],monk_conversation:[.69,.60]}},

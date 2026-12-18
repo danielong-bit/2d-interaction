@@ -223,3 +223,10 @@ test('six memories plus evidence can recover the true ending without prior favor
    assert.equal(g.state.ending,'true');
   }
 });
+
+test('the prologue never duplicates the brass lamp',()=>{
+ for(const pick of [0,1]){
+  const g=createSession(storage());doAction(g,'prologue',{pick});
+  assert.equal(g.state.items.item_oil_lamp,1);
+ }
+});

@@ -12,8 +12,13 @@
  const imageCache=new Map(),safeFile=/^(?:\.\/)?[a-zA-Z0-9_\-/]+\.(?:webp|avif|png|jpg|jpeg|svg)$/i;
  let markers=[],exits=[],acts=[],roomId='',drag=null,tilt=0,flatX=0,flatY=0,frame=0,currentLook=0,roomSignature='',renderingEnding=false,focusBefore=null,fallback=false,overlay=null;
  let toastTimer=0,stepTimer=0,popupRevision=0;
+ let zoom=1,zoomAim=1,zoomStart=1,zoomTime=0;
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  let activeArt=null,closingSound=false;
- const roomArt=(n,s)=>prefix((s.vision||n.id==='hall'&&s.flags?.hall_wake)&&n.spiritArt?n.spiritArt:n.art);
+ const roomArt=(n,s)=>{
+  if((s.vision||n.id==='hall'&&s.flags?.hall_wake)&&n.spiritArt)return prefix(n.spiritArt);
+  return prefix(n.art);
+ };
  const asText=v=>typeof v==='string'?v:(Array.isArray(v)?v.filter(x=>typeof x==='string').join('\n'):'');
  const keyOf=e=>String(e.to||e.id||e.label), allowed=o=>!o.disabled&&!o.locked&&eng.allow(o.need||[]);
  function prefix(path){
@@ -24,10 +29,15 @@
  }
  function image(path){
   if(!path)return null;
+  if(imageCache.has(path)){
+   const rec=imageCache.get(path);imageCache.delete(path);imageCache.set(path,rec);return rec;
+  }
+  // Retain a few recent rooms. The two small shop layers share this budget.
+  if(imageCache.size>=6)imageCache.delete(imageCache.keys().next().value);
   if(!imageCache.has(path)){
    const el=new Image();el.decoding='async';const rec={el,state:'loading'};imageCache.set(path,rec);
-   el.onload=()=>{rec.state='ready';if(activeArt===rec||path==='./art/pano-bridge.webp'||path===prefix($room()?.art))schedule()};
-   el.onerror=()=>{rec.state='failed';if(activeArt===rec)schedule()};el.src=path;
+   el.onload=()=>{rec.state='ready';if(activeArt===rec||path==='./art/pano-bridge.webp'||path.startsWith('./art/shop-tile-')&&$room()?.id==='shop_gate'||path===prefix($room()?.art))schedule()};
+   el.onerror=()=>{rec.state='failed';if(activeArt===rec||path===prefix($room()?.art))schedule()};el.src=path;
   }
   return imageCache.get(path);
  }
@@ -38,20 +48,99 @@
  }
  function heading(){return pan.wrap(currentLook)}
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint()})}
+ // At the river corner the two sides of the original panorama describe
+ // different surfaces. Project a timber post onto the join, with a narrow
+ // cross-fade on the wet pavement below. Both ends sample the *same* post.
+ const corners=new WeakMap();
+ function cornerLayers(im){
+  if(corners.has(im))return corners.get(im);
+  const sw=im.naturalWidth,sh=im.naturalHeight,half=68;
+  const el=make('canvas');el.width=2*half;el.height=sh;
+  const c=el.getContext('2d');if(!c)return [];
+  function gradient(a,b,stops){
+   const g=c.createLinearGradient(a,0,b,0);
+   for(const [i,color] of stops)g.addColorStop(i,color);
+   return g;
+  }
+  c.save();c.translate(half,0);c.scale(-1,1);
+  c.drawImage(im,0,0,half,sh,0,0,half,sh);
+  c.drawImage(im,sw-half,0,half,sh,-half,0,half,sh);
+  c.restore();
+  c.globalCompositeOperation='destination-in';
+  c.fillStyle=gradient(0,2*half,[[0,'#0000'],[.5,'#0008'],[1,'#0000']]);
+  c.fillRect(0,0,2*half,sh);c.globalCompositeOperation='source-over';
+  // Repeat the shop's carved column at the corner, including its stone foot.
+  c.fillStyle=gradient(0,136,[[0,'#05060500'],[.25,'#050605aa'],[.69,'#050605cc'],[1,'#05060500']]);
+  c.fillRect(0,0,136,704);
+  c.save();c.beginPath();c.moveTo(35,0);c.lineTo(99,0);c.lineTo(99,642);
+  c.lineTo(110,644);c.lineTo(108,702);c.lineTo(27,704);c.lineTo(25,646);c.lineTo(35,642);c.closePath();c.clip();
+  c.drawImage(im,1210,0,103,712,24,0,90,712);
+  c.fillStyle=gradient(28,110,[[0,'#161414'],[.17,'#76644927'],[.48,'#12141438'],[.8,'#030302b0'],[1,'#050603']]);
+  c.fillRect(0,0,136,712);c.restore();
+  const layers=[0,sw].map(center=>({el,left:center-half,right:center+half,top:0,bottom:sh}));
+  // Faded paper soles on the sill. The same coordinates drive the close-up.
+  const marks=make('canvas');marks.width=720;marks.height=456;
+  const ink=marks.getContext('2d');
+  for(const [x,y,r,alpha] of [[150,43,-9,.28],[205,108,6,.43],[132,197,-8,.52],[194,315,10,.51],[470,74,174,.56],[529,150,187,.43],[449,246,171,.32],[482,387,184,.21]]){
+   ink.save();ink.translate(x,y);ink.rotate(r*Math.PI/180);ink.scale(1,.55+y/800);
+   ink.globalAlpha=alpha;ink.fillStyle='#d6ba86';
+   ink.fill(new Path2D('M-15 -24Q-17 -43 -2 -46Q19 -44 16 -21L10 3L-10 6ZM-10 12L10 9L12 31Q0 43 -11 33Z'));
+   ink.strokeStyle='#473122';ink.lineWidth=2;ink.beginPath();
+   for(let i=-27;i<=28;i+=7){ink.moveTo(-10,i);ink.lineTo(10,i-4)}
+   ink.stroke();ink.restore();
+  }
+  layers.push({el:marks,left:810,right:990,top:582,bottom:696});
+  corners.set(im,layers);return layers;
+ }
+ function shopLayers(w,level,yaw){
+  if($room()?.id!=='shop_gate'||activeArt?.state!=='ready')return [];
+  const layers=cornerLayers(activeArt.el).filter(x=>x.top>0?Math.abs(pan.delta(yaw,180))<66:Math.abs(pan.delta(yaw,0))<57);
+  if(Math.abs(pan.delta(yaw,180))>104)return layers;
+  const add=(tag,left,top,right,bottom)=>{
+   const record=image('./art/shop-tile-'+tag+'.webp');
+   if(record.state==='ready')layers.push({tag,el:record.el,left,top,right,bottom});
+  };
+  add('field',592,247,1182,641);
+  if(level>=1.18&&Math.abs(pan.delta(yaw,180))<72&&
+     pan.detailAllowed(w,matchMedia('(pointer: coarse)').matches,navigator.deviceMemory,navigator.connection?.saveData)){
+   add('effigies',744,340,1050,544);
+  }
+  layers.sort((a,b)=>Number(!a.tag)-Number(!b.tag));
+  return layers;
+ }
  function paint(){
-  const n=$room(),w=view.clientWidth,h=view.clientHeight;if(!n||!w||!h)return;
+  const n=$room(),w=view.clientWidth,h=view.clientHeight;if(!n||!w||!h||!window.LingfoBoot?.active)return;
+  const layers=shopLayers(w,Math.max(zoomAim,zoom),heading());
   const requested=activeArt;
+  view.dataset.detail=layers.filter(l=>l.tag).at(-1)?.tag||'original';
   const base=prefix(n.art),original=requested?.state==='failed'?image(base):null;
-  const rec=original?.state==='ready'?original:requested;fallback=false;game.classList.toggle('loading-view',rec?.state==='loading');
-  if(!n.flat&&ctx&&(rec?.state==='ready'||rec?.state==='failed'||!rec)){
-   const substitute=rec?.state==='ready'?rec:image('./art/pano-bridge.webp');
+  const rec=original?.state==='ready'?original:requested;
+  // Time-based so a slow canvas never makes the controls lag for seconds.
+  if(zoom!==zoomAim){
+   const t=reduced()?1:Math.min(1,(performance.now()-zoomTime)/235);
+   zoom=t===1?zoomAim:zoomStart+(zoomAim-zoomStart)*(1-(1-t)**3);
+   if(t<1)schedule();
+  }
+  const zLabel=Number(zoomAim.toFixed(2))+'×';
+  game.classList.toggle('examining',zoomAim>1.08);
+  if(n.flat){
+   const x=w*(.028+(zoom-1)*.33),y=h*(.026+(zoom-1)*.33);
+   flatX=Math.max(-x,Math.min(x,flatX));flatY=Math.max(-y,Math.min(y,flatY));
+   game.style.setProperty('--flat-x',flatX+'px');game.style.setProperty('--flat-y',flatY+'px');
+  }
+  $('zoomReset').textContent=zLabel;$('zoomOut').disabled=zoomAim<=1;$('zoomIn').disabled=zoomAim>=2.35;
+  view.dataset.zoom=zoom.toFixed(2);game.style.setProperty('--zoom-flat',zoom.toFixed(4));fallback=false;game.classList.toggle('loading-view',rec?.state==='loading');
+  if(!n.flat&&ctx&&rec?.state!=='loading'){
+   const standard=base!==roomArt(n,$state())?image(base):null;
+   const substitute=rec?.state==='ready'?rec:standard?.state==='ready'?standard:image('./art/pano-bridge.webp');
    if(substitute?.state==='ready'){
-    const maxPixels=drag?1700000:2900000;
-    const scale=Math.min(devicePixelRatio||1,drag?1.35:2,Math.sqrt(maxPixels/(w*h)));
+    const moving=!!drag||zoom!==zoomAim;
+    const maxPixels=moving?1900000:8300000;
+    const scale=Math.min(devicePixelRatio||1,moving?1.35:2,Math.sqrt(maxPixels/(w*h)));
     const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
     if(board.width!==cw||board.height!==ch){board.width=cw;board.height=ch}
-    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=drag?'low':'high';
-    pan.paint(ctx,substitute.el,heading(),tilt,cw,ch);board.hidden=false;still.classList.add('under');
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=moving?'low':'high';
+    pan.paint(ctx,substitute.el,heading(),tilt,cw,ch,zoom,substitute===activeArt?layers:[]);board.hidden=false;still.classList.add('under');
     fallback=substitute!==rec;
    }
   }else if(n.flat&&rec?.state==='ready'){
@@ -69,18 +158,18 @@
  }
  function position(w=view.clientWidth,h=view.clientHeight){
   const n=$room();if(!n||!w||!h)return;
-  const block=h-(access.open?Math.min(h*.35,access.offsetHeight):54);
+  const block=h-(w<=650?126:h<=480?68:90);
   for(const m of markers){
    let p;if(n.flat){
-    const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=Math.max(w*1.06/iw,h*1.06/ih);
+    const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=zoom*Math.max(w*1.06/iw,h*1.06/ih);
     p={x:(w-iw*k)*.5+iw*k*m.u+flatX,y:(h-ih*k)*.5+ih*k*m.v+flatY};
-   }else p=pan.point(m.u,m.v,heading(),tilt,w,h);
+   }else p=pan.point(m.u,m.v,heading(),tilt,w,h,zoom);
    const b=m.el,foot=b.offsetWidth*.5+9;
    const show=!!p&&p.x>=foot&&p.x<=w-foot&&p.y>=h*.24&&p.y<=block;
    b.setAttribute('aria-hidden',String(!show));b.tabIndex=show?0:-1;
-   if(show){b.style.left=`${p.x}px`;b.style.top=`${p.y}px`}
+   if(show){b.classList.toggle('caption-above',p.y>block-54);b.style.left=`${p.x}px`;b.style.top=`${p.y}px`}
   }
-  window.LingfoRitual?.apparition?.({node:n,state:$state(),view,pan,yaw:heading(),tilt,w,h});
+  window.LingfoRitual?.apparition?.({node:n,state:$state(),view,pan,yaw:heading(),tilt,w,h,zoom,flatX,flatY,iw:activeArt?.el.naturalWidth,ih:activeArt?.el.naturalHeight});
  }
  function make(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
  function btn(text,fire,cls='mini'){const b=make('button',cls,text);b.type='button';b.onclick=fire;return b}
@@ -113,8 +202,8 @@
    tab.push(marker(e.label||nameOfNode(e.to),e._key||'›',{u,v:e.v??(n.flat?fv:.56)},()=>travel(e),{exit:true,id:e._eid,blocked:e._blocked}));
   }
   const portrayed=acts.filter(a=>!a._blocked).sort((a,b)=>Number(Number.isFinite(b.u))-Number(Number.isFinite(a.u)));
-  portrayed.slice(0,6).forEach((a,i)=>{
-   const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i],base=(n.yaw??180)/360;
+  portrayed.forEach((a,i)=>{
+   const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i]||[(i%2?1:-1)*(.32+.04*Math.floor((i-6)/2)),.48],base=(n.yaw??180)/360;
    const u=Number.isFinite(a.u)?a.u:(n.flat?.5:base)+at[0]*(n.flat?1:.57);
    tab.push(marker(a.label,'',{u,v:a.v??at[1]},()=>interact(a),{id:a.id}));
   });
@@ -127,7 +216,8 @@
   currentLook=pan.wrap(y);if(save)eng.setYaw(currentLook);schedule();
  }
  function newLocation(n){
-  roomId=n.id||$state().room;tilt=0;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
+  if(roomId){clearTimeout(reactionTimer);$('heroReaction').classList.remove('reaction-on')}
+  roomId=n.id||$state().room;tilt=0;zoom=zoomAim=1;flatX=flatY=0;currentLook=Number.isFinite($state().yaw)?$state().yaw:n.yaw??180;
   game.style.setProperty('--flat-x','0px');game.style.setProperty('--flat-y','0px');
   activeArt=image(roomArt(n,$state()));game.dataset.room=roomId;game.classList.toggle('limited',!!n.flat);game.classList.toggle('indoor',!!n.indoor||!!n.flat);
   if(n.flat&&activeArt?.state==='ready'){still.src=activeArt.el.src;still.classList.remove('under');board.hidden=true}
@@ -149,7 +239,7 @@
  function render(force=false){
   const n=$room(),s=$state();if(!n){post('此处未读到地图资料。可重开游戏。');return}
   const changed=roomId!==(n.id||s.room);
-  if(changed)newLocation(n);else{const art=image(roomArt(n,s));if(art!==activeArt){activeArt=art;schedule()}}
+  if(changed){newLocation(n);if(roomId!=='gate')game.classList.remove('opening')}else{const art=image(roomArt(n,s));if(art!==activeArt){activeArt=art;schedule()}}
   sceneTitle.textContent=n.title||n.name||'灵佛镇';desc.textContent=n.desc||'';
   $('identitySub').textContent=s.vision?'靈視 · 子時':'靈佛鎮 · 子時';
   $('actName').textContent=n.chapter||`${cn[Math.max(0,Math.min(5,s.act??0))]}幕 · 夜行`;badges();
@@ -174,12 +264,13 @@
   const tone=(Math.random()*.20+.30).toFixed(2), lean=key==='a'?'-.55%':key==='d'?'.55%':'0%';
   game.style.setProperty('--walk-tatters',tone);game.style.setProperty('--walk-lean',lean);
   clearTimeout(stepTimer);game.classList.remove('walk-step');void game.offsetWidth;game.classList.add('walk-step');
-  stepTimer=setTimeout(()=>game.classList.remove('walk-step'),455);return true;
+  stepTimer=setTimeout(()=>game.classList.remove('walk-step'),775);return true;
  }
  function travel(e){
-  if(!e?.to||travelling)return;
+  if(!e?.to||travelling||dialog.open)return;
   if(e._blocked){response(eng.go(e.to),{show:true,action:e});return}
   const move=()=>{
+   if(dialog.open||overlay?.holdingMap?.()){travelling=false;game.classList.remove('walk-step');return}
    const out=eng.go(e.to);
    if(out?.ok){
     if(dialog.open)dialog.close();access.open=false;render(true);view.focus({preventScroll:true});
@@ -187,7 +278,7 @@
    }
    response(out,{show:!out?.ok,action:e});travelling=false;
   };
-  if(walkCue(e.key)){travelling=true;setTimeout(move,142)}else move();
+  if(walkCue(e.key)){travelling=true;setTimeout(move,300)}else move();
  }
  function interact(a){
   if(!a)return;
@@ -196,11 +287,12 @@
   if(out?.ok&&!out.dialog&&!$state().ending&&(a.text||a.puzzle||a.choices))openAction(a);
  }
  function panel(kicker,title,fill){
+  if(drag){const {id}=drag;release({pointerId:id});if(view.hasPointerCapture(id))view.releasePointerCapture(id)}
   if(!dialog.open)focusBefore=document.activeElement;
   ++popupRevision;dialog.classList.remove('close-look');
   dialog.classList.toggle('cutscene',kicker==='明灯传 · 结局'||kicker==='序幕 · 零点末班车');
   $('panelKicker').textContent=kicker||'';$('panelTitle').textContent=title||'调查';body.replaceChildren();
-  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;
  }
  function openMessage(title,text){panel($room()?.title||'灵佛镇',title,parent=>{line(parent,text,'note');parent.append(btn('继续探索',()=>dialog.close()))})}
  function plate(parent,art,caption,onError){
@@ -216,25 +308,43 @@
   img.addEventListener('error',()=>{figure.remove();if(parent.contains(body.firstElementChild)||dialog.open)onError?.()},{once:true});img.src=url;parent.append(figure);
  }
  function closeupFromScene(parent,a,title){
-  const data=activeArt?.state==='ready'?activeArt:null;
-  if(!data||a.kind==='talk'||a.kind==='ending')return;
+  const data=activeArt?.state==='ready'?activeArt:image(prefix($room()?.art));
+  if(data?.state!=='ready'||a.kind==='talk'||a.kind==='ending')return;
   const n=$room(),point=markers.find(m=>m.id===a.id)||{u:a.u??heading()/360,v:a.v??.60};
   const shot=make('canvas','detail-shot'),sc=shot.getContext('2d',{alpha:false});if(!sc)return;
-  shot.width=720;shot.height=420;shot.setAttribute('role','img');shot.setAttribute('aria-label',`${title} · 近看`);
+  shot.width=1200;shot.height=700;sc.imageSmoothingQuality='high';shot.setAttribute('role','img');shot.setAttribute('aria-label',`${title} · 近看`);
   if(n.flat){
    const im=data.el,sw=im.naturalWidth,sh=im.naturalHeight,w=Math.min(sw*.55,sh*.67*12/7),h=w*7/12;
    const sx=Math.max(0,Math.min(sw-w,sw*point.u-w*.5)),sy=Math.max(0,Math.min(sh-h,sh*point.v-h*.5));
-   sc.drawImage(im,sx,sy,w,h,0,0,720,420);
+   sc.drawImage(im,sx,sy,w,h,0,0,1200,700);
   }else{
-   const viewShot=make('canvas');viewShot.width=1080;viewShot.height=630;
-   if(!pan.paint(viewShot.getContext('2d',{alpha:false}),data.el,point.u*360,(point.v-.5)*163,1080,630))return;
-   sc.drawImage(viewShot,180,105,720,420,0,0,720,420);
+   const yaw=(a.detailU??point.u)*360,rev=popupRevision;
+   function draw(){
+    if(rev!==popupRevision)return;
+    pan.paint(sc,data.el,yaw,((a.detailV??point.v)-.5)*180,1200,700,1.66,shopLayers(view.clientWidth,1.66,yaw));
+   }
+   draw();
+   // Repaint a close-up when a late high-resolution tile arrives.
+   if(n.id==='shop_gate')for(const [key,rec] of imageCache)
+    if(key.includes('/shop-tile-')&&rec.state==='loading')rec.el.addEventListener('load',draw,{once:true});
   }
   const panel=make('figure','plate');panel.append(shot,make('figcaption','','移近 · '+title));parent.append(panel);
+ }
+ let reactionTimer=0;
+ function linPortrait(alarmed=$state().vision||$state().sanity<55){
+  return './art/lin-portrait-'+(alarmed?'alarmed':'neutral')+'.webp';
+ }
+ function reaction(alarmed=false){
+  const box=$('heroReaction'),pic=box.querySelector('img');pic.src=linPortrait(alarmed);
+  box.classList.remove('reaction-on');void box.offsetWidth;box.classList.add('reaction-on');clearTimeout(reactionTimer);
+  reactionTimer=setTimeout(()=>box.classList.remove('reaction-on'),2600);
  }
  function portrait(key,who){
   const alias={linxiaozhan:'lin',zhijing:'monk',sun:'shop',apothecary:'doctor'};
   const id=typeof key==='number'?key:portraitIds.indexOf(alias[key]||key);
+  if(id===0){
+   const pic=make('img','lin-half');pic.alt=who||'林小盏';pic.src=linPortrait();return pic;
+  }
   if(id<0||id>8)return make('div','portrait empty',(who||'灵')[0]);
   const p=make('div','portrait');p.setAttribute('aria-hidden','true');if(id!==0&&$state().vision)p.classList.add($state().flags?.seal_2?'deep-echo':'spirit-echo');p.style.backgroundPosition=`${(id%3)*50}% ${Math.floor(id/3)*50}%`;return p;
  }
@@ -271,7 +381,7 @@
       if(out.dialog?.puzzle||out.dialog?.choices)openAction({...a,...out.dialog});
       else openAction({...a,choices:a.choices},asText(out.dialog?.text)||asText(c.text)||asText(out.message));
      },'answer');
-     const token=c.once===true?`${a.id}#${i}`:typeof c.once==='string'?c.once:null;
+     const token=typeof c.once==='string'?c.once:(c.once===true||c.effect&&!c.repeat)?`${a.id}#${i}`:null;
      b.disabled=!eng.allow(c.need||[])||!!(token&&$state().seen?.[token]);list.append(b);
     });parent.append(list);
    }
@@ -387,7 +497,7 @@
   const n=$room();panel(`${n?.title||'灵佛镇'} · 相邻可达处`,'城镇舆图',parent=>{
    line(parent,'舆图只标方向，不会把你瞬移过去。沿路转身、走动，才能看见下一个场景。','caption');
    const links=make('div','entries');
-   for(const e of exits){const b=btn('',()=>travel(e),'row-button');b.append(make('strong','',e.label||nameOfNode(e.to)),make('small','',e._blocked?(asText(e.blocked)||'暂不可通行'):'从这里步行前往'));links.append(b)}
+   for(const e of exits){const row=make('div','tile');row.append(make('strong','',e.label||nameOfNode(e.to)),make('small','',e._blocked?(asText(e.blocked)||'暂不可通行'):'放下舆图再步行前往'));links.append(row)}
    parent.append(links);
    const all=make('div','column-list'),seen=$state().visited||{};
    Object.entries(eng.data.nodes||{}).filter(([id])=>seen[id]).forEach(([id,item])=>{const card=make('div','tile');card.append(make('b','',item.title||item.name||id),make('small','',id===$state().room?'当前位置':'已到访'));all.append(card)});
@@ -406,8 +516,9 @@
  function help(){
   panel('灵佛镇 · 夜行须知','怎么走、怎么看',p=>{
    line(p,'电脑按住鼠标右键拖动查看，左右键也可转头。按一次 W / A / S / D，便踏向场景里同一字签的出口；看向别处不会改变出路。左键点击字签走路，点击雾圈近看。');
+   line(p,'滚轮、＋／－ 可放大与缩小，点倍率立即复位。');
    line(p,'手机拖动画面转身，点字签走路，点雾圈调查。没看到想找的出口或物件？展开右下角场景索引。近看和交谈时不会误走进下一间。');
-   line(p,'M 舆图 · I 行囊 · J 手记 · V 灵视 · C 呼唤玄猫');
+   line(p,'M 展开或放下舆图 · Esc 收起 · 1–5 换物 · 6 或 I 行囊 · J 手记 · V 灵视 · C 呼唤玄猫');
    p.append(btn('回到雨夜',()=>dialog.close()),btn('重新入镇…',requestReset,'mini secondary'));
   });
  }
@@ -419,20 +530,32 @@
   closingSound=false;badges();
  }
  game.addEventListener('pointerdown',e=>{if($state().sound&&rain.paused&&!e.target.closest('#sound'))void sound(true)},{once:true});
- const mode=()=>eng.toggleVision();
+ const mode=()=>{const result=eng.toggleVision();if(result?.ok)reaction(!!$state().vision);return result};
  $('vision').onclick=()=>response(mode());$('sound').onclick=()=>void sound(rain.paused);$('cat').onclick=()=>response(eng.cat(),{show:true});
  overlay=window.LingfoOverlay?.mount?.({eng,open:panel,body,post,render,artUrl:prefix,document,openInventory:inventory,inDialog:()=>dialog.open});
  if(overlay)game.classList.add('has-overlay');
  $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
  $('journal').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',schedule);
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener('close',()=>{if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
- $('lookCenter').onclick=()=>{tilt=0;setHeading($room().yaw??180,true)};
+ function changeZoom(value){
+  if(dialog.open||!window.LingfoBoot?.active||overlay?.holdingMap?.())return;
+  zoomStart=zoom;zoomTime=performance.now();zoomAim=pan.clampZoom(value);
+  if(zoomAim===1&&$room()?.flat){flatX=0;flatY=0;game.style.setProperty('--flat-x','0px');game.style.setProperty('--flat-y','0px')}
+  schedule();
+ }
+ $('zoomIn').onclick=()=>changeZoom(zoomAim+.25);$('zoomOut').onclick=()=>changeZoom(zoomAim-.25);
+ $('zoomReset').onclick=()=>changeZoom(1);
+ $('lookCenter').onclick=()=>{tilt=0;changeZoom(1);setHeading($room().yaw??180,true)};
+ view.addEventListener('wheel',e=>{
+  if(dialog.open||overlay?.holdingMap?.()||e.altKey||e.metaKey||e.ctrlKey||!e.deltaY)return;
+  e.preventDefault();changeZoom(zoomAim*Math.exp(-Math.sign(e.deltaY)*.135));
+ },{passive:false});
  window.addEventListener('resize',schedule);
  view.addEventListener('contextmenu',e=>e.preventDefault());
  view.addEventListener('pointerdown',e=>{
-  if(document.hidden||dialog.open||drag||!nav.gesture(e)||(e.pointerType!=='mouse'&&e.target.closest('button')))return;
+  if(!window.LingfoBoot?.active||document.hidden||dialog.open||drag||!nav.gesture(e)||(e.pointerType!=='mouse'&&e.target.closest('button')))return;
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:heading(),tilt,fx:flatX,fy:flatY};
   view.classList.add('dragging');view.setPointerCapture(e.pointerId);e.preventDefault();
  });
@@ -440,19 +563,20 @@
   if(!drag||drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if($room()?.flat){
-   const ox=view.clientWidth*.028,oy=view.clientHeight*.026;
+   const ox=view.clientWidth*(.028+(zoom-1)*.33),oy=view.clientHeight*(.026+(zoom-1)*.33);
    flatX=Math.max(-ox,Math.min(ox,drag.fx+dx*.31));flatY=Math.max(-oy,Math.min(oy,drag.fy+dy*.25));
    game.style.setProperty('--flat-x',`${flatX}px`);game.style.setProperty('--flat-y',`${flatY}px`);position();
   }else{
-   tilt=pan.pitch(drag.tilt,dy,view.clientHeight);setHeading(pan.turn(drag.yaw,dx,view.clientWidth));
+   tilt=pan.pitch(drag.tilt,dy/zoom,view.clientHeight);setHeading(pan.turn(drag.yaw,dx/zoom,view.clientWidth));
   }
  });
  function release(e){if(!drag||drag.id!==e.pointerId)return;drag=null;view.classList.remove('dragging');if(!$room()?.flat){eng.setYaw(heading());schedule()}}
  for(const type of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(type,release);
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;
-  if(dialog.open)return;
+  if(!window.LingfoBoot?.active||dialog.open||overlay?.holdingMap?.()||e.defaultPrevented)return;
   if(!e.repeat&&overlay?.key?.(e))return;
+  if(['Equal','Minus','NumpadAdd','NumpadSubtract','Digit0'].includes(e.code)){e.preventDefault();changeZoom(e.code==='Digit0'?1:zoomAim+(['Equal','NumpadAdd'].includes(e.code)?.25:-.25));return}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
    if(!$room()?.flat){e.preventDefault();setHeading(heading()+(e.code==='ArrowLeft'?-17:17),true)}return;
   }
@@ -467,10 +591,13 @@
  let lastTick=performance.now();
  setInterval(()=>{
   const now=performance.now(),delta=Math.min(2.5,(now-lastTick)/1000);lastTick=now;
-  if(document.hidden||dialog.open||$state().ending)return;
+  if(!window.LingfoBoot?.active||document.hidden||dialog.open||$state().ending)return;
   const oldVision=$state().vision,out=eng.tick(delta);if(out?.dialog||out?.message||$state().ending)response(out,{show:true});else if(oldVision!==$state().vision)render();else badges();
  },1500);
- render(true);
- if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。点字签前往，或直接按标记对应的方向键。');eng.markIntro?.()}
- else if(!$state().ending)post('雨还没停。碰到雾圈可近看，右下角也能打开索引。');
+ window.LingfoBoot.onEnter(({mode})=>{
+  render(true);
+  if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。点字签前往，或直接按标记对应的方向键。');eng.markIntro?.();reaction(false)}
+  else if(!$state().ending)post('雨还没停。碰到雾圈可近看，右下角也能打开索引。');
+  if($state().sound&&rain.paused)void sound(true);
+ });
 })();

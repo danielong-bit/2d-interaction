@@ -103,7 +103,7 @@
    solve('lin_tablet','按祖龛旧规排四块牌位','灵视下每块底座都有一只小香碗。喜堂与铜镜各留了半条旧规，按碗依次归座。',[op('peace','安'),op('friend','友'),op('lamp','灯'),op('rain','雨')],['rain','lamp','friend','peace'],{give:['item_cracked_tablet'],flags:['lin_tablet_done'],notice:'得到裂纹牌位；背面有极浅的名字。'},{art:ALTAR,need:['vision'],hint:'开黑猫灵视，才能看见牌位底座的朱印。'}),
    read('lin_rub','从裂纹里拓出名字','玄猫拨开布灰，裂缝下面渐渐显出“林小盏”三个字。笔锋像她小时候见过的字，却不是家里任何人的手。',{art:ALTAR,need:['item:item_cracked_tablet','vision'],once:true,effect:{flags:['lin_name_seen']}})
   ]),
-  {id:'shop_gate',title:'滨水纸扎街 · 紙扎鋪门外',desc:'门里灯光照住一只纸手，另一只搭在门槛上。沿墙可以绕行去林宅，不必进铺。',art:'shop-gate.webp',exits:[
+  {id:'shop_gate',title:'纸扎铺门外',desc:'门里灯光照住一只纸手，另一只搭在门槛上。沿墙可以绕行去林宅，不必进铺。',art:'shop-gate.webp',exits:[
    ex('w','shop','跨过门槛进纸扎铺'),ex('a','lin','沿水到林家老宅'),ex('d','bridge','绕回东石拱桥'),ex('s','street','回十字路口')
   ],actions:[
    read('shop_threshold','查看门槛上的纸脚印','一串脚印朝里，另一串朝外。朝外那串在青砖上走了三步才渐渐变真，雨打上去竟也不洇。'),
@@ -175,11 +175,11 @@
   for(const e of n.exits){const p=exits[e.key];if(p)Object.assign(e,{u:p[0],v:p[1]});}
   for(const a of n.actions){const p=actions[a.id];if(p)Object.assign(a,{u:p[0],v:p[1]});}
  };
- place('gate',{w:[.5,.605],d:[.76,.615]},{
-  prologue:[.45,.61],ticket:[.52,.76],sign:[.727,.64],memory_01:[.308,.64],
+ place('gate',{w:[.5,.563],d:[.76,.615]},{
+  prologue:[.45,.555],ticket:[.552,.548],sign:[.727,.64],memory_01:[.308,.64],
   gate_fog:[.035,.62],gate_cats_shadow:[.58,.335]
  });
- place('street',{w:[.509,.58],a:[.292,.59],d:[.898,.588],s:[.005,.59]},{
+ place('street',{w:[.509,.56],a:[.292,.59],d:[.898,.588],s:[.005,.59]},{
   zhao:[.197,.56],geng:[.623,.58],memory_02:[.227,.455],postbox:[.891,.72],
   vending:[.77,.52],street_trade:[.129,.65],apothecary_tip:[.728,.44]
  });
@@ -204,8 +204,8 @@
  place('lin_altar',{s:[.16,.68],a:[.854,.67]},{
   lin_tablet:[.491,.568],lin_rub:[.751,.513]
  });
- place('shop_gate',{w:[.503,.633],a:[.104,.613],d:[.876,.618],s:[.008,.62]},{
-  shop_threshold:[.526,.766],shop_white_lantern:[.268,.307],shop_peep:[.589,.511]
+ place('shop_gate',{w:[.503,.565],a:[.104,.576],d:[.921,.514],s:[.853,.574]},{
+  shop_threshold:[.545,.574],shop_white_lantern:[.268,.307],shop_peep:[.514,.484]
  });
  place('shop',{w:[.505,.475],a:[.289,.592],d:[.827,.548],s:[.003,.60]},{
   paper_master:[.52,.575],memory_05:[.605,.631],shop_slots:[.745,.46]
@@ -233,9 +233,11 @@
  });
  room('street').fromYaw={gate:180,street_north:1,shop_gate:323,bridge:105};
  room('street_north').fromYaw={street:161,temple:2,school:257,alley:32};
- room('shop_gate').fromYaw={street:180,shop:2,bridge:38,lin:315,pier:180};
+ room('shop_gate').fromYaw={street:180,shop:317,bridge:38,lin:315,pier:180};
+ Object.assign(room('shop_gate').actions.find(a=>a.id==='shop_threshold'),{detailU:.508,detailV:.716});
+ room('shop').indoor=true;
  room('shop').fromYaw={shop_gate:180,shop_counter:285,shop_aisle:104,shop_work:1};
- room('shop_gate').apparition={points:[{u:.487,v:.545,scale:.163},{u:.553,v:.527,scale:.143},{u:.108,v:.537,scale:.146}],first:1};
+ room('shop_gate').apparition={points:[{u:.473,v:.575,scale:.154},{u:.553,v:.565,scale:.143},{u:.108,v:.537,scale:.146}],first:1};
  room('shop').apparition={points:[{u:.775,v:.555,scale:.162},{u:.435,v:.53,scale:.142},{u:.622,v:.52,scale:.155}],first:1};
  win.LingfoActs.push({nodes,items:ITEMS});
 })();

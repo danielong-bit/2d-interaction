@@ -93,7 +93,7 @@
     function effect(e,token){
       if(!e||token&&s.seen[token])return '';
       for(const id of e.take||[]){if(id==='item_oil_lamp'||!s.items[id])continue;s.used[id]=clamp((s.used[id]||0)+1,1,99);if(s.items[id]>1)s.items[id]--;else delete s.items[id];}
-      for(const id of e.give||[]){if(owns(data.items,id))s.items[id]=clamp((s.items[id]||0)+1,1,99)}
+      for(const id of e.give||[]){if(owns(data.items,id))s.items[id]=clamp((s.items[id]||0)+1,1,sacred.includes(id)?1:99)}
       for(const id of e.flags||[])s.flags[id]=true;
       if(e.act)s.act=Math.max(s.act,clamp(e.act,1,5));
       for(const m of (Array.isArray(e.memory)?e.memory:e.memory?[e.memory]:[])){

@@ -1,0 +1,69 @@
+.zoom-control{position:absolute;z-index:4;right:max(20px,env(safe-area-inset-right));top:83px;display:flex;align-items:center;gap:1px;border:1px solid #a2885c59;color:#eed9aa;background:#181514e5;box-shadow:0 5px 13px #0a0708ad}
+.zoom-control button{font:14px var(--serif);letter-spacing:.035em;background:none;border:0;color:inherit;min-width:34px;min-height:34px;cursor:pointer}
+.zoom-control button:nth-child(2){min-width:42px;border-inline:1px solid #a088592c}.zoom-control button:hover:not(:disabled),.zoom-control button:focus-visible{background:#773a306f;color:#fff2d2}.zoom-control button:disabled{opacity:.34;cursor:auto}
+.game.limited .still{transform:translate(var(--flat-x,0px),var(--flat-y,0px)) scale(var(--zoom-flat,1))}
+.game.walk-step .still:not(.under){animation:cinema-step-flat .75s ease-out both}.game.walk-step .pano{animation-duration:.75s}.game.walk-step .step-veil{animation:cinema-step-dark .75s ease both}.game.walk-step .markers{animation-duration:.75s}
+@keyframes cinema-step-dark{0%{opacity:0}23%{opacity:.46}39%,52%{opacity:1}76%{opacity:.30}100%{opacity:0}}
+@keyframes cinema-step-flat{0%,100%{transform:translate(var(--flat-x,0px),var(--flat-y,0px)) scale(var(--zoom-flat,1))}39%{transform:translate(calc(var(--flat-x,0px) + var(--walk-lean,0%)),var(--flat-y,0px)) scale(calc(var(--zoom-flat,1) * 1.045))}}
+.weather-depth{position:absolute;inset:-8%;pointer-events:none;opacity:.31;mix-blend-mode:screen;background:radial-gradient(ellipse 39% 6% at 37% 77%,#b9cbbc60,transparent 100%),radial-gradient(ellipse 27% 4% at 69% 83%,#9ea4a04b,transparent 100%);animation:mist-across 13s ease-in-out infinite alternate}
+.game.indoor .weather-depth{opacity:.24;background:radial-gradient(ellipse at 43% 62%,#e4994e60,transparent 44%);animation:falter 4s ease-in-out infinite}
+@keyframes mist-across{0%{transform:translate(-6%,3%);opacity:.18}53%{opacity:.36}100%{transform:translate(10%,-3%);opacity:.22}}
+@keyframes falter{0%,100%{opacity:.18}16%,46%{opacity:.34}19%,51%{opacity:.23}70%{opacity:.33}}
+.hero-reaction{position:absolute;z-index:3;pointer-events:none;bottom:67px;left:max(21px,env(safe-area-inset-left));width:clamp(132px,22vw,270px);opacity:0;transform:translate(-10px,12px);transition:opacity .3s,transform .38s;filter:drop-shadow(0 8px 10px #080507b0)}.hero-reaction.reaction-on{opacity:1;transform:none}.hero-reaction img{display:block;width:100%;max-height:39dvh;object-fit:contain;object-position:left bottom;mask-image:linear-gradient(#000 82%,transparent)}.hero-reaction span{display:block;color:#e6d3ac;font:15px var(--serif);letter-spacing:.19em;border-left:2px solid #874638;padding-left:10px}
+.dialogue .lin-half{width:clamp(92px,17vw,180px);align-self:start;max-height:230px;object-fit:contain;object-position:center top;filter:drop-shadow(0 6px 8px #0008)}
+@media(max-width:620px){.zoom-control{right:10px;top:70px}.zoom-control button{min-width:34px;min-height:39px}}
+@media(prefers-reduced-motion:reduce){.game.walk-step :is(.pano,.step-veil,.still,.markers),.weather-depth{animation:none!important}}
+
+:root{--serif:"Noto Serif SC","Noto Serif CJK SC","Songti SC",SimSun,serif}
+.zoom-control button:nth-child(2){min-width:54px;font-variant-numeric:tabular-nums}
+.signals{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);margin:0;max-width:min(76vw,680px);padding:5px 12px;background:linear-gradient(90deg,transparent,#10100fe6 12% 88%,transparent);width:max-content;line-height:1.5}
+.location{transition:opacity .28s}
+.game.examining .location{opacity:0}
+.game:not(.indoor) .air{background:repeating-linear-gradient(104deg,transparent 0 45px,#c5dae322 46px,transparent 47px 101px),repeating-linear-gradient(101deg,transparent 0 87px,#c2cac868 88px,transparent 89px 133px);background-size:100% 153%,100% 112%;opacity:.24;animation:drizzle 1.2s linear infinite}
+@keyframes drizzle{to{background-position:-69px 140px,-78px 270px}}
+.game.indoor .air{opacity:0}
+.game.indoor .weather-depth{background:radial-gradient(ellipse 31% 45% at 53% 54%,#eea45576,transparent),radial-gradient(ellipse 17% 24% at 26% 60%,#f3a4675c,transparent)}
+.game.walk-step .step-veil{z-index:6}
+.game.walk-step .wandering-effigy{animation:walk-marks .72s both}
+.game.walk-step .location{opacity:.28}
+#game .markers{z-index:5}
+#game .location{z-index:3}#game .mast,#game .zoom-control{z-index:6}
+.game .conversation-cast .lin-half,.conversation-cast .lin-half{justify-self:center;width:auto;max-width:100%;height:clamp(124px,26vh,228px);object-fit:contain}
+.conversation-cast .listening.lin-half{opacity:.9;filter:saturate(.87)}
+@media(max-width:650px){
+ .hero-reaction{bottom:129px;left:8px;width:min(32vw,148px)}
+ .hero-reaction span{font-size:12px}
+ .signals{bottom:max(6px,env(safe-area-inset-bottom));left:8px;max-width:calc(100vw - 118px);transform:none;text-align:left;min-height:41px;font-size:12px;padding:2px 6px}
+ .markers .exit b{max-width:40vw;text-overflow:ellipsis;overflow:hidden}
+ .location h1{font-size:clamp(23px,7vw,30px)}
+ .location{top:14%}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .hero-reaction{bottom:63px;width:112px}
+ .location,.game.limited .location{top:18%;width:30vw}
+ .location h1,.game.limited .location h1{font-size:22px}
+ .location p{font-size:11px;line-height:1.45}
+ .stats{gap:3px}
+ .stats span{font-size:9px;padding:1px 3px}
+ .zoom-control{top:57px}
+ .signals{bottom:58px;font-size:12px;max-width:58vw;padding-block:2px}
+}
+
+.markers .marker.caption-above b{top:auto;bottom:100%;transform:translate(-50%,1px)}
+.game.walk-step .world-grip[data-pose=stowed]{animation:none}
+@media(max-height:480px) and (orientation:landscape){
+ .signals{left:82px;bottom:13px;transform:none;max-width:calc(50vw - 253px);text-align:left;justify-content:flex-start;background:#10100fac;padding:3px 7px;border-radius:2px;min-height:32px;line-height:1.25}
+}
+@media(max-height:480px) and (orientation:landscape) and (max-width:760px){
+ .signals{bottom:61px;left:9px;max-width:32vw}
+}
+@media(max-height:480px) and (max-width:650px) and (orientation:landscape){
+ .game .immersive-hud{bottom:5px;justify-content:start}
+ .signals{bottom:51px}
+}
+
+.location h1{text-wrap:balance}
+@media(max-height:480px) and (orientation:landscape){
+ .hero-reaction{bottom:63px}
+ .hero-reaction img{max-height:31dvh}
+}

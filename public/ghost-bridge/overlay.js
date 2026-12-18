@@ -52,7 +52,7 @@
   };
  }
  const paths={
-  empty:'M12 4 20 12 12 20 4 12 12 4Z M9 12h6', bag:'M8 3h8l-2 5h-4L8 3Z M10 8C6 10 4 14 5 18s13 4 14 0-1-8-5-10M8 11h8M10 12l-1 4m5-4 1 4',
+  coin:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM9 9h6v6H9Z',empty:'M12 4 20 12 12 20 4 12 12 4Z M9 12h6', bag:'M8 3h8l-2 5h-4L8 3Z M10 8C6 10 4 14 5 18s13 4 14 0-1-8-5-10M8 11h8M10 12l-1 4m5-4 1 4',
   book:'M3 5c4-.9 6-.7 9 2 3-2.7 5-2.9 9-2v14c-4-.8-6-.4-9 2-3-2.4-5-2.8-9-2V5Zm9 2v14M5.5 8.5c1.5 0 3 .4 4 1.1m5 .6c1.3-1 2.5-1.4 4.1-1.4',
   lock:'M7 11h10v8H7v-8Zm2 0V8a3 3 0 0 1 6 0v3m-3 4v2',
   lamp:'M8 8V5a4 4 0 0 1 8 0v3m-8 3 1-3h6l1 3 1 7H7l1-7Zm-2 7h12v3H6v-3Zm6-5c2 1 1 3 0 4-1-1-2-3 0-4Z',
@@ -66,12 +66,12 @@
  };
  function itemGlyph(id){
   if(!id)return 'empty';
-  return ({item_oil_lamp:'lamp',item_red_umbrella:'umbrella',item_bronze_ruler:'ruler',item_tea:'tea'})[id]||
+  return ({item_oil_lamp:'lamp',item_copper:'coin',item_red_umbrella:'umbrella',item_bronze_ruler:'ruler',item_tea:'tea'})[id]||
    (/bell/.test(id)?'bell':/key/.test(id)?'key':/oil|powder|soup/.test(id)?'flask':'paper');
  }
  function mount({eng,open,body,post,render,artUrl,document:doc=root.document,inDialog=()=>false}){
   const host=doc?.getElementById('immersiveHud');if(!host||!eng||typeof open!=='function')return null;
-  const refs=[],bagTab={value:'active'},bookTab={value:'places'};
+  const refs=[],bagTab={value:'active'},bookTab={value:'places'},held=root.LingfoHeld?.attach({doc,eng});
   const h=(tag,cls,word)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(word!==undefined)el.textContent=word;return el};
   const btn=(word,fn,cls='folio-button')=>{const b=h('button',cls,word);b.type='button';b.addEventListener('click',fn);return b};
   const svg=(tag,attrs={})=>{const el=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el};
@@ -86,7 +86,8 @@
    if(!id)return post('这是个空快捷位。可在行囊里放入物件。');
    if(!n)return post('「'+name(id)+'」已用尽；补到同一物件就能继续使用。');
    const out=eng.isConsumable?.(id)?eng.consume(id):equipment.has(id)?eng.equip(id):null;
-   if(!out)return post('「'+name(id)+'」是调查物件，要在对应现场使用。');
+   if(!out){held?.select(id,'inspect');return post('「'+name(id)+'」是调查物件，要在对应现场使用。')}
+   if(out.ok)held?.select(id,eng.isConsumable?.(id)?'consume':'equip');
    if(out.message)post(out.message);render?.();update();return out;
   }
   function swap(i,id){
@@ -138,6 +139,14 @@
    const im=h('img',full?'folio-photo large':'folio-photo');im.alt=label;im.loading=full?'eager':'lazy';im.decoding='async';im.src=url;parent.append(im);
   }
   function portrait(parent,p,full=false){
+   if(p.id==='lin'&&full){
+    const row=h('div','folio-lin pair');
+    for(const pose of ['neutral','alarmed']){
+     const pic=h('img','');pic.alt=pose==='neutral'?'林小盏 · 夜行':'林小盏 · 灵视';
+     pic.src=artUrl('lin-portrait-'+pose+'.webp');row.append(pic);
+    }
+    parent.append(row);return;
+   }
    const im=h('span','folio-portrait'+(full?' large':''));im.style.backgroundPosition=`${(p.i%3)*50}% ${Math.floor(p.i/3)*50}%`;im.setAttribute('role','img');im.setAttribute('aria-label',p.name);parent.append(im);
   }
   function plate(title,fill,note){
@@ -156,7 +165,7 @@
      for(const n of data.places)card(n.title,p=>photo(p,n.art,n.title),()=>plate(n.title,p=>photo(p,n.art,n.title,true),n.desc));
      if(data.places.length<Object.keys(eng.data.nodes).length)lock('其余地点尚未到访');
     }else if(bookTab.value==='people')for(const p of data.people){
-     if(p.open)card(p.name,d=>portrait(d,p),()=>plate(p.name,g=>portrait(g,p,true),'你已与此人相遇。'));else lock('尚未相遇');
+     if(p.open)card(p.name,d=>portrait(d,p),()=>plate(p.name,g=>portrait(g,p,true),p.id==='lin'?'雨停之前，玄猫是我在这里唯一认得的朋友。':'你已与此人相遇。'));else lock('尚未相遇');
     }else for(const {entry} of data.endings){
      if(entry)card(entry.title,p=>photo(p,entry.art,entry.title),()=>plate(entry.title,p=>photo(p,entry.art,entry.title,true),entry.text));else lock('尚未见到的结局');
     }
@@ -164,14 +173,35 @@
    });
   }
   function map(){
+   if(held?.isMap()){held.lower();return}
+   held?.begin();
    const s=eng.state,here=eng.room()||{},near=here.exits||[],current=district(s.room),vis=s.visited||{};
    const districts=new Set(Object.keys(vis).filter(k=>vis[k]===true).map(district).filter(Boolean));
    const connected=new Set(near.map(e=>district(e.to)).filter(Boolean)),known=new Set([...districts,...connected,current].filter(Boolean));
    const graph=svg('svg',{class:'folio-map',viewBox:'0 0 640 372',role:'img','aria-label':'手绘城镇图，红印标当前位置，墨点代表已到访'});
    const point=k=>[marks[k][0]*6.4,marks[k][1]*3.72];
+   // Ink landscape remains visible when few districts have been discovered.
+   const ink=(cls,d)=>graph.append(svg('path',{class:cls,d}));
+   ink('map-ridge','M18 140l21-27 11-5 12-25 18 14 12-14 20 21 13-5 20 21 15 4M39 113l14-2 9-28m1 8 5 22 12-16 12 17m-6 8 6-39 8 31 13 7m-77 4-6 11m24-19-8 14m24-10-5 8m52-21 6 18m2-27 3 18M149 77l38-53 17 29 14-9 17 17 23 6m-81-29 9 4 1-18 7 33m10-4 3 11m11-20-4 12 7 8m-40-9-4 12M355 84l23-20 9-21 14 19 13-9 12 18 17 4m-56-32-2 23-9 12m20-22 2 16m16-19 1 19m-6-7-4 12M34 279l17-10 20-19 16 22 18-10 26 24M52 269l11-2 8-17 2 18m33-6 3 11 13 5');
+   ink('map-lane','M149 95Q182 147 242 164T351 228L338 286 289 325M99 161Q195 198 278 193T396 191M172 270q4-50 28-78t33-83M325 53l-32 77-6 65-18 43 20 84M398 288q18-25 25-66t-14-106');
+   function hamlet(x,y,scale){
+    const cottages=svg('g',{transform:'translate('+x+' '+y+') scale('+scale+')',class:'map-houses'});
+    cottages.append(svg('path',{d:'M0 8l12-8h16l7 8H15l-3-8m-9 7v10h29V9M15 8v9m-9 0v-6h4v6m9-6h9m-9 3h9M37 4l9-8h14l6 8H49l-3-8m-6 6v13h23V4m-14 0v11m-7-7h4v7m8-8h5m-5 4h5M22 26l10-6h14l8 7-21-1-1-6m-8 6v10h26V26m-17 0v10m-6-6h3v6m6-6h11m-11 3h11'}));
+    graph.append(cottages);
+   }
+   for(const [x,y,k] of [[172,105,.82],[203,209,.74],[320,143,.74],[363,105,.62],[502,106,.7],[337,204,.8],[224,291,.7],[109,188,.66],[531,168,.64],[359,308,.54],[195,71,.6],[91,306,.57]])hamlet(x,y,k);
+   for(const [x,y] of [[53,177],[60,184],[67,177],[250,103],[262,111],[454,51],[440,60],[600,144],[587,152],[135,244],[126,235],[322,305],[336,311],[347,305],[221,266],[211,263],[46,308],[56,302],[390,234]]){
+    ink('map-ridge','M'+x+' '+y+'v-17l-5 7 4-1-7 8 8-4 7 4-6-8 3 1-4-7');
+   }
+   ink('map-ridge','M620 0Q483 79 454 153T490 265Q518 344 640 367M640 12Q509 88 480 160T516 253Q543 321 645 339');
+   ink('map-houses','M491 100l13-10m-8 12 9-8m-26 31 10-14m-24 48 10-14m-9 18 6-6m-7 46 5 9m-1-13 8 14m13 18 8 9m25 39 9 12m-5-14 7 9m36 32 9 4');
    graph.append(svg('path',{class:'map-water',d:'M620 10Q488 88 467 157T503 259Q528 330 640 353'}));
    graph.append(svg('path',{class:'map-contour',d:'M8 91Q66 29 159 20T324 36M4 116Q113 67 159 62T339 41M404 28Q510 29 588 9M74 315Q182 278 231 289T392 346'}));
-   for(const [t,x,y] of [['靈佛鎮',28,32],['北',594,37],['↑',594,60]]){
+   graph.append(svg('path',{class:'map-stain',d:'M597 281q14-5 24-20l19-8v119h-82q17-6 23-21 3-11 14-15c13-6 8-17 13-26 6-12-11-14-10-22Zm-28 18c11-4 11 5 0 8-11 1-8-5 0-8Zm-16 22c10-4 9 5 1 8-6 0-7-6-1-8ZM34 342l8 7-7 7-11-6Z'}));
+   graph.append(svg('path',{class:'map-tidemark',d:'M617 227c-18 42-46 49-55 71-4 10 8 18-1 30-12 17-31 14-35 37m71-94c-16 12-20 17-19 24'}));
+   ink('map-stain','M164 8c24 9 22 4 33 10l-22 2-8-3-9 5-18-2-1-8ZM597 258q12-20 14-2l-5 12Zm-13 17q2-8 5-3l-2 4ZM37 244q-7 9 1 11l6-5-3-8ZM57 248l6-3-3 5ZM19 232l5-2 1 4-5 3Z');
+   ink('map-ridge','M10 10H630V362H10ZM16 16h86v26H16Z');
+   for(const [t,x,y] of [['靈佛鎮',30,35],['北',596,37],['↑',596,58],['靈佛鎮公所藏圖',27,351]]){
     const label=svg('text',{x,y,class:'map-inscription'});label.textContent=t;graph.append(label);
    }
    const links=new Set();
@@ -190,9 +220,9 @@
     if(at)graph.append(svg('circle',{cx:x,cy:y,r:16,class:'map-ripple'}));
     const t=svg('text',{x,y:y-16,class:'map-label'+(at?' here':'')});t.textContent=marks[k][2];graph.append(t);
    }
-   pane('展开纸图 · 只指方向','城镇舆图',el=>{
+   pane('民國二十三年 · 秋繪','城镇舆图',el=>{
     const lead=h('div','folio-where');lead.append(h('b','','你在这里'),h('strong','',routeName(s.room)),h('small','',`到访 ${s.visits?.[s.room]||1} 次`));
-    const paper=h('div','folio-paper');paper.append(graph);el.append(lead,paper,h('p','folio-muted','红印为当前街区，墨点是走过的地方，虚线是相邻未到处。此图不会移动你。'));
+    const paper=h('div','folio-paper');paper.append(graph);el.append(lead,paper,h('p','folio-muted','朱印记此地，墨点记来路，虚线通往未到之处。'));
     const routes=h('div','folio-route-list');
     near.forEach((e,i)=>{
      const [arrow,dir]=exitDirection(e,i,here,s.yaw),key=String(e.key||'').toUpperCase(),blocked=e.disabled||e.locked||!eng.allow(e.need||[]);
@@ -204,11 +234,13 @@
     }
     el.append(visited);
    });
+   held?.attachFingers();
   }
   const book=btn('',gallery,'folio-slot folio-codex');book.append(icon('book'),h('span','','图鉴'));host.append(book);
   for(let i=0;i<hotbarSize;i++){const b=btn('',()=>apply(slotsOf(eng.state,eng.data.items)[i]),'folio-slot folio-hot');refs.push(b);host.append(b)}
   const bag=btn('',()=>{bagTab.value='active';inventory()},'folio-slot folio-bag');bag.append(h('kbd','','6'),icon('bag'),h('span','','行囊'));host.append(bag);
   function update(){
+   held?.sync();
    const s=eng.state,bar=slotsOf(s,eng.data.items);
    bar.forEach((id,i)=>{const b=refs[i],n=id?s.items?.[id]||0:0;b.replaceChildren(h('kbd','',String(i+1)),icon(itemGlyph(id)));
     if(id)b.append(h('small','folio-count',String(n)));
@@ -234,7 +266,7 @@
   }
   if(root.ResizeObserver){const watch=new root.ResizeObserver(anchor);const deck=doc.querySelector('.deck');if(deck)watch.observe(deck)}
   root.addEventListener?.('resize',anchor);anchor();update();
-  return {key,update,inventory,map,gallery,observe};
+  return {key,update,inventory,map,gallery,observe,holdingMap:()=>!!held?.isMap()};
  }
  root.LingfoOverlay={mount,slotsOf,assignSlot,district,exitDirection,galleryData,presentItems};
  if(typeof module==='object')module.exports=root.LingfoOverlay;

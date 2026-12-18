@@ -9,7 +9,10 @@
 <link rel="icon" href="./art/lantern.svg">
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./scene.css">
+<link rel="stylesheet" href="./cinematic.css">
+<link rel="stylesheet" href="./title-screen.css">
 <link rel="stylesheet" href="./overlay.css">
+<link rel="stylesheet" href="./held-view.css">
 <link rel="stylesheet" href="./ritual-visuals.css">
 <script defer src="./panorama.js"></script>
 <script defer src="./game-nav.js"></script>
@@ -17,6 +20,8 @@
 <script defer src="./acts/early.js"></script>
 <script defer src="./acts/late.js"></script>
 <script defer src="./game-core.js"></script>
+<script defer src="./title-screen.js"></script>
+<script defer src="./held-view.js"></script>
 <script defer src="./overlay.js"></script>
 <script defer src="./ritual-visuals.js"></script>
 <script defer src="./game-ui.js"></script>
@@ -27,7 +32,7 @@
   <img id="sceneArt" class="still" alt="" decoding="async" draggable="false">
   <canvas id="panorama" class="pano" aria-hidden="true" hidden></canvas>
   <div class="air" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
-  <div class="step-veil" aria-hidden="true"></div>
+  <div class="weather-depth" aria-hidden="true"></div><div class="step-veil" aria-hidden="true"></div>
   <div id="markers" class="markers" aria-label="场景里的可用行动"></div>
  </section>
  <header class="mast">
@@ -40,6 +45,8 @@
    <button id="sound" type="button" title="环境音" aria-label="打开环境音" aria-pressed="false"><i aria-hidden="true">♬</i><span class="sound-name">声音</span></button>
   </nav>
  </header>
+ <div id="heroReaction" class="hero-reaction" aria-hidden="true"><img alt=""><span>林小盏</span></div>
+ <div class="zoom-control" aria-label="画面缩放"><button id="zoomOut" type="button" aria-label="缩小" title="缩小">−</button><button id="zoomReset" type="button" aria-label="重置缩放" title="重置倍率">1×</button><button id="zoomIn" type="button" aria-label="放大" title="放大">＋</button></div>
  <div id="immersiveHud" class="immersive-hud" aria-label="随身工具"></div>
  <div class="location" aria-live="polite"><span id="actName">序 · 夜行</span><h1 id="placeName">灵佛镇</h1><p id="placeDesc"></p><div id="stats" class="stats"></div></div>
  <footer class="deck">
