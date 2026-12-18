@@ -6,12 +6,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   const q=s=>page.locator(s),role=(name)=>page.getByRole('button',{name,exact:true}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(pathToFileURL(resolve(__dirname,'../dist/ghost-bridge/index.html')).href,{waitUntil:'domcontentloaded',timeout:40000});
-  await role('开始游戏').click();await page.waitForFunction(()=>LingfoBoot.active);
+  await role('开始游戏').click();await role('跳过序章').click();await page.waitForFunction(()=>LingfoBoot.active);
   const real=await page.evaluate(()=>[localStorage.getItem('lingfo-full-campaign-v1'),localStorage.getItem('lingfo-full-codex-v1')]);
   await page.keyboard.press('F9');await role('解锁全部 CG 与插图（测试）').click();
-  assert.equal(await q('.folio-gallery .folio-card').count(),5);
-  assert.equal(await q('.folio-gallery button.folio-card').count(),4);
-  assert.match(await q('.folio-gallery .locked').textContent(),/零点末班车.*尚未接入/);
+  assert.equal(await q('.folio-gallery .folio-card').count(),6);
+  assert.equal(await q('.folio-gallery button.folio-card').count(),6);
   await role('角色').click();assert.equal(await q('.folio-gallery button.folio-card').count(),10);
   await q('.folio-card').filter({hasText:'林小盏'}).click();
   assert.match(await q('.catalog-person-copy').textContent(),/抱猫入镇/);
@@ -20,7 +19,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await q('.folio-photo.large').evaluate(e=>e.decode());
   await page.keyboard.press('F9');
   await role('图鉴').click();await role('CG 与插画').click();
-  assert.equal(await q('.folio-gallery button.folio-card').count(),1);
+  assert.equal(await q('.folio-gallery button.folio-card').count(),2);
   await page.keyboard.press('Escape');await page.keyboard.press('F9');
   async function jump(id){
    if(!await q('.debug-select').count())await q('.debug-badge').click();

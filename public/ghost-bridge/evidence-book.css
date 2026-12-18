@@ -11,3 +11,5 @@
 .journal-leaf .inference-result{border-left:2px solid #8a3a2c;color:#602f24;padding:7px 8px;background:#923f2520}
 .journal-leaf p.inference-count{color:#6d4432;font-size:13px}
 .journal-leaf .inference-tools[hidden],.journal-leaf .inference-result[hidden],.journal-leaf .proof-view[hidden]{display:none}
+.journal-leaf .inference-locations{margin:6px 0;padding:7px 10px 7px 24px;background:#8d52301a;color:#633829;font:13px/1.55 var(--serif,serif)}
+.journal-leaf .inference-locations[hidden],.journal-leaf .inference-destination[hidden]{display:none}

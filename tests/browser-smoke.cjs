@@ -185,6 +185,7 @@ async function scenario(browser,url,mode,width,height){
    await show('#view[data-yaw="180.0"]');
    const prior=await data();await p.reload();await title();
    await f.getByRole('button',{name:'开始游戏',exact:true}).click();
+   await f.getByRole('button',{name:'跳过序章',exact:true}).click();
    await f.getByRole('button',{name:'保留存档',exact:true}).click();
    assert.deepEqual(await data(),prior);
    await f.getByRole('button',{name:'继续游戏',exact:true}).click();await assertAt('shop_gate');
@@ -202,7 +203,7 @@ async function scenario(browser,url,mode,width,height){
    await click('#sceneAccess summary');await click('#lookCenter');await click('#sceneAccess summary');await wait(390);
    assert.equal(await q('.wandering-effigy').getAttribute('data-visit'),'2');await shot('return');
    await p.reload();await title();await f.getByRole('button',{name:'开始游戏',exact:true}).click();
-   await f.getByRole('button',{name:'确认重新入镇',exact:true}).click();await assertAt('gate');
+   await f.getByRole('button',{name:'确认重新入镇',exact:true}).click();await f.getByRole('button',{name:'跳过序章',exact:true}).click();await assertAt('gate');
    assert.equal((await data()).items.item_copper,undefined);
   }
   assert.deepEqual(errors,[]);

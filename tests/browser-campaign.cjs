@@ -17,6 +17,7 @@ async function play(browser,url,kind){
   const f=p.frameLocator('iframe'),q=s=>f.locator(s),key=k=>p.keyboard.press(k);
   const state=()=>q('#game').evaluate(()=>window.LingfoGame.state);
   await f.getByRole('button',{name:'开始游戏',exact:true}).click();
+  await f.getByRole('button',{name:'跳过序章',exact:true}).click();
   await q('#game[data-room=gate]').waitFor();
   let moves=0,actions=0,puzzles=0;
   async function action(id,pick){

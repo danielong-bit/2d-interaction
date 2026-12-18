@@ -14,7 +14,8 @@
  };
  const cg=[
   {id:'title-art',name:'《明灯传·极乐之梦》标题插画',file:'cinema-title.webp',kind:'画稿',intro:'现有封面原画，不是开场动画。'},
-  {id:'intro-cg',name:'零点末班车',kind:'开场 CG',intro:'分镜已立项，正式 CG 还未接入。'},
+  {id:'intro-cg',name:'零点末班车',kind:'开场分镜试播',film:'intro',file:'gate.webp',intro:'用现有美术制作的可播放分镜，正式 CG 待制作。'},
+  {id:'bridge-cg',name:'水面先行',kind:'鬼桥分镜试播',film:'bridge',file:'pano-bridge.webp',intro:'在鬼桥检查水影收录这段试播。'},
   {id:'ending-true',ending:'true',kind:'结局插画'},
   {id:'ending-normal',ending:'normal',kind:'结局插画'},
   {id:'ending-bad',ending:'bad',kind:'结局插画'}
@@ -25,7 +26,9 @@
   const endings=eng.data.endings||{};
   return cg.map(e=>{
    const ending=e.ending?endings[e.ending]:null;
-   const open=!!(e.file||e.motion||ending?.art)&&(preview(eng)||!e.ending||!!eng.codex.endings?.[e.ending]||eng.state.ending===e.ending);
+   const available=!!(e.file||e.motion||ending?.art);
+   const entitled=e.film?eng.codex.cinematics?.[e.film]===true:!e.ending||!!eng.codex.endings?.[e.ending]||eng.state.ending===e.ending;
+   const open=available&&(preview(eng)||entitled);
    return {...e,name:e.name|| (open?ending?.title:'尚未见到的结局')||'结局插画',file:e.file||ending?.art,open,pending:!e.file&&!e.motion&&!ending?.art};
   });
  }

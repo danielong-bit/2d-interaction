@@ -9,6 +9,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.GAME_URL||pathToFileURL(resolve(__dirname,'../dist/ghost-bridge/index.html')).href,{waitUntil:"domcontentloaded",timeout:40000});
   await page.getByRole('button',{name:'开始游戏',exact:true}).click();
+  await page.getByRole('button',{name:'跳过序章',exact:true}).click();
   await page.keyboard.press('F9');
   const real=await page.evaluate(()=>localStorage.getItem('lingfo-full-campaign-v1'));
   const authored=await page.evaluate(()=>Object.values(LingfoTraces.clues));

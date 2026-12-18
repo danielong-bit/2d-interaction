@@ -22,7 +22,7 @@ if(shots)require('node:fs').mkdirSync(shots,{recursive:true});
  try{
   console.log(browser.version(),direct?'file offline':'Vite iframe');
   await page.goto(direct?pathToFileURL(direct).href:server.resolvedUrls.local[0]);
-  await click('.cinema-options .main');await room('gate');await vis(sign('street'));
+  await click('.cinema-options .main');await f.getByRole('button',{name:'跳过序章',exact:true}).click();await room('gate');await vis(sign('street'));
   await wait(390);await shot('start');
   const player=await state(),before=await disk();
   await inspect();await shot('developer');

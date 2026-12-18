@@ -66,5 +66,24 @@
   return 'correct';
  }
  function conclusion(c,data){const t=tokens(c,data);return t.answer.map(x=>t.options.find(o=>String(o.id)===String(x))?.label||x).join(' → ')}
- root.LingfoEvidence={rows,cases,tokens,found,verify,conclusion};
+ const districts={lin:'林家老宅一带',shop:'纸扎街一带',school:'学堂一带',house:'镇北旧宅一带',temple:'北坡古刹一带',hall:'北坡古刹一带',grave:'东岸一带',pier:'沿河渡口一带',alley:'镇里的小巷'};
+ function searchAreas(c,s,data){
+  const areas=new Map();
+  for(const p of c.papers){
+   if(s.seen[p.id])continue;
+   const seen=!!s.visited?.[p.room]||p.room===s.room;
+   const region=districts[p.room.split('_')[0]]||'尚未走到的地方';
+   const title=seen?(data.nodes[p.room]?.title||region):region;
+   const key=seen?p.room:region;
+   if(!areas.has(key))areas.set(key,{title,room:seen?p.room:null,count:0});
+   areas.get(key).count+=1;
+  }
+  // This is a list of places, never the order in which the puzzle uses them.
+  return [...areas.values()].sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
+ }
+ function device(c,data){
+  const room=data.nodes[c.where],a=room?.actions?.find(a=>a.id===(c.action||c.physical));
+  return {room:c.where,place:room?.title||'现场',label:a?.label||'机关'};
+ }
+ root.LingfoEvidence={rows,cases,tokens,found,verify,conclusion,searchAreas,device};
 })(typeof globalThis==='object'?globalThis:this);

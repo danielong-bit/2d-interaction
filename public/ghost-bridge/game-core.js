@@ -57,11 +57,11 @@
     return s;
   }
   function createSession(storage){
-    let s=fresh(),timer=null,codex={memories:{},endings:{},scenes:{},people:{}};
+    let s=fresh(),timer=null,codex={memories:{},endings:{},scenes:{},people:{},cinematics:{}};
     try{
       s=sanitize(storage?.getItem(KEY));
       const old=map(JSON.parse(storage?.getItem(PROFILE)||'{}'));
-      codex={memories:map(old.memories),endings:map(old.endings),scenes:map(old.scenes),people:map(old.people)};
+      codex={memories:map(old.memories),endings:map(old.endings),scenes:map(old.scenes),people:map(old.people),cinematics:map(old.cinematics)};
     }catch{}
     const room=()=>data.nodes[s.room]||data.nodes.gate;
     const save=()=>{
@@ -263,6 +263,7 @@
       tick,cat,notePhysical,collectTrace,paperObject,inferEvidence,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
       setSound(on){s.sound=!!on;save()},
       markIntro(){s.shownIntro=true;save()},
+      markFilm(id){if(!root.LingfoRoughCG?.films[id]||codex.cinematics[id])return false;codex.cinematics[id]=true;save();return true},
       save};
   }
   let store;try{store=root.localStorage}catch{}

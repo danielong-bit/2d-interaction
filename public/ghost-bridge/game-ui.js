@@ -7,7 +7,8 @@
  if(!eng){status.textContent='没有读到游戏资料。请重新载入完整版本。';return}
  const $state=()=>eng.state,$room=()=>eng.room();
  const fgLight=window.LingfoForegroundLight?.mount(document,game);
- const workshop=window.LingfoWorkshop,workshopView=window.LingfoWorkshopView,guide=window.LingfoTownGuide;
+ const workshop=window.LingfoWorkshop,workshopView=window.LingfoWorkshopView,guide=window.LingfoTownGuide,rough=window.LingfoRoughCG,npcs=window.LingfoNpcStage;
+ let filmPlayer=null,filmExit=null;
  const flags=()=>$state().flags||{};
  const cn=['序','壹','贰','叁','肆','伍'];
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
@@ -260,8 +261,15 @@
     occupied.push(p);b.classList.toggle('border-sign',edge);
    }else if(m.route){b.classList.remove('border-sign');b.style.removeProperty('--lead')}
    const show=!!p&&p.x>=foot&&p.x<=w-foot&&p.y>=h*.24&&p.y<=block;
-   if(local&&show&&!m.route)occupied.push(p);
+   if(local&&show&&!m.route){
+    occupied.push(p);
+    if(b.classList.contains('has-embodied')){
+     const actor=b.querySelector('.npc-stage'),reach=actor?.offsetHeight||95;
+     for(let dist=26;dist<reach;dist+=32)occupied.push({x:p.x,y:p.y-dist});
+    }
+   }
    b.setAttribute('aria-hidden',String(!show));b.tabIndex=show?0:-1;
+   if(show&&b.classList.contains('has-embodied'))b.style.setProperty('--npc-scale',String(Math.min(1.5,zoom)*(w<580?.74:1)));
    if(show&&b.classList.contains('workshop-marker'))b.style.setProperty('--pw-size',(Math.min(1.55,zoom)*m.pwSize*(w<640?.74:1)).toFixed(1));
    if(show){b.classList.toggle('caption-above',p.y>block-54);b.style.left=`${p.x}px`;b.style.top=`${p.y}px`}
   }
@@ -306,6 +314,7 @@
    const p=workshop?.objects[a.id];
    if(a.kind==='talk'){
     hit.classList.add('paper-voice');hit.setAttribute('aria-label','交谈：'+a.label);
+    const asset=npcs?.spec(a);if(asset)npcs.mount(hit,asset);
    }
    if(p&&workshopView){
     markers.at(-1).pwSize={bamboo:89,sleeve:79,figure:92,lock:84,tag:61}[p.shape]||64;
@@ -464,6 +473,7 @@
  function interact(a){
   if(!a||travelling||pointerLook.busy())return;
   stopLook();reaction(true,a.kind==='talk'?'倾听':'细察');
+  if(a.roughFilm&&playRough(a.roughFilm,{record:true}))return;
   if(a.workshop&&paperClose(a))return;
   if(a.trace&&traceClose(a))return;
   if(a.physical&&allowed(a)&&physicalClose(a))return;
@@ -534,8 +544,24 @@
   if(!scene){if(dialog.open)dialog.close();return false}
   scene.exit.focus({preventScroll:true});return true;
  }
+ function playRough(id,{record=false,after=null}={}){
+  if(!rough?.films[id])return false;
+  const finish=()=>{
+   filmPlayer?.stop();filmPlayer=null;filmExit=null;
+   if(record)eng.markFilm?.(id);
+   if(dialog.open)dialog.close();
+   if(after)after();
+  };
+  panel('分镜试播 · 临时美术',rough.films[id].title,parent=>{
+   filmPlayer=rough.mount(parent,{id,done:finish,exitLabel:id==='intro'?'跳过序章':'返回现场',doc:document,reduced});
+   filmExit=finish;
+  });
+  filmPlayer?.focus();return true;
+ }
  function panel(kicker,title,fill){
+  filmPlayer?.stop();filmPlayer=null;filmExit=null;
   stopLook();access.open=false;
+  dialog.classList.toggle('rc-active',kicker.startsWith('分镜试播'));
   dialog.classList.toggle('notebook',title==='手记');
   dialog.classList.toggle('gal-scene',kicker==='灵佛镇 · 交谈');
   game.classList.toggle('gal-active',kicker==='灵佛镇 · 交谈');
@@ -666,6 +692,9 @@
    if(visual){
     const foot=make('div','vn-foot');foot.append(make('span','','点击选项回应 · Esc 离开'));
     const ctl=make('div');if(a._f9Voice)ctl.append(btn('返回 F9 清单',()=>inspect(true),'mini secondary'));
+    if(a.id==='paper_master'){
+     const topics=$room().actions.find(x=>x.id==='paper_npc_sun');if(topics)ctl.append(btn('问点别的',()=>interact(topics),'mini secondary'));
+    }
     ctl.append(btn('结束交谈',()=>dialog.close(),'mini secondary'));foot.append(ctl);content.append(foot);
    }else{
     content.append(btn(a.puzzle?'暂不解谜':'收起',()=>dialog.close(),'mini secondary'));
@@ -795,7 +824,7 @@
    const picks=new Map(),expanded=new Set();
    function drawCase(c){
     const gathered=evidence.found(c,$state()),complete=gathered.length===c.papers.length;
-    leaf.append(make('p','inference-count',`已收证据 ${gathered.length}/${c.papers.length} · 现场：${nameOfNode(c.where)}`));
+    leaf.append(make('p','inference-count',`已收证据 ${gathered.length}/${c.papers.length}`));
     const cards=make('div','evidence-stack');
     for(const p of c.papers){
      if(!gathered.includes(p)){cards.append(make('p','inference-count','▧ 还没有取得这份证据'));continue;}
@@ -808,13 +837,29 @@
      leafCard.append(photo,make('strong','',p.title),make('small','',p.stamp));cards.append(leafCard);
     }
     const details=make('section','proof-view');details.hidden=true;leaf.append(cards,details);
-    if(!complete){leaf.append(make('p','inference-count','集齐证据后，才能在手札整理密码。'));return}
-    const result=make('p','inference-result'),area=make('div','inference-tools');
+    if(!complete){
+     const places=make('ul','inference-locations');places.hidden=true;
+     const help=btn('去哪找？',()=>{
+      if(!places.hidden){places.hidden=true;help.textContent='去哪找？';help.setAttribute('aria-expanded','false');return}
+      const state=$state();
+      places.replaceChildren(...evidence.searchAreas(c,state,eng.data).map(a=>{
+       const here=a.room===state.room;
+       const step=a.room&&!here&&guide?.firstStep(eng.data.nodes,state.room,a.room,eng.allow);
+       const link=step?' · 可先走 '+step.key.toUpperCase()+' → '+(guide.titles[step.to]||step.label):'';
+       return make('li','',a.title+' · '+(here?'这间还有线索':a.room?'曾去过':'继续探索')+link);
+      }));
+      places.hidden=false;help.textContent='收起地点提示';help.setAttribute('aria-expanded','true');
+     },'mini secondary');
+     help.setAttribute('aria-expanded','false');
+     leaf.append(make('p','inference-count','集齐证据后，才能在手札整理密码。'),help,places);return;
+    }
+    const result=make('p','inference-result'),destination=make('p','inference-count inference-destination'),area=make('div','inference-tools');
     result.setAttribute('role','status');
     const token=evidence.tokens(c,eng.data);if(!token)return;
     const choice=picks.get(c.id)||[];picks.set(c.id,choice);
     const label=id=>token.options.find(o=>String(o.id)===String(id))?.label||String(id), solved=()=>!!$state().seen['inference_'+c.id];
-    const paint=()=>{result.textContent=solved()?'推论已记：'+evidence.conclusion(c,eng.data)+'。到现场亲手试锁。':`暂排 ${choice.length}/${token.answer.length}：`+(choice.map(label).join(' → ')||'还没有选字。')};
+    const lock=evidence.device(c,eng.data);
+    const paint=()=>{destination.hidden=!solved();destination.textContent='去哪里试锁：'+lock.place+' · '+lock.label;result.textContent=solved()?'推论已记：'+evidence.conclusion(c,eng.data)+'。到现场亲手试锁。':`暂排 ${choice.length}/${token.answer.length}：`+(choice.map(label).join(' → ')||'还没有选字。')};
     const open=btn(expanded.has(c.id)?'收起推理':'开始推理',()=>{
      if(expanded.delete(c.id))area.hidden=true;else{expanded.add(c.id);area.hidden=false}
      open.textContent=area.hidden?'开始推理':'收起推理';open.setAttribute('aria-expanded',String(!area.hidden));
@@ -826,7 +871,7 @@
      const out=eng.inferEvidence(c.id,choice);
      paint();if(!out.ok)result.textContent=out.message+'　当前：'+choice.map(label).join(' → ');
     },''));
-    paint();leaf.append(open,area,result);
+    paint();leaf.append(open,area,result,destination);
    }
    journalKey=e=>{
     if(e.target===pick)return;
@@ -896,12 +941,12 @@
  game.addEventListener('pointerdown',e=>{if($state().sound&&rain.paused&&!e.target.closest('#sound'))void sound(true)},{once:true});
  const mode=()=>{const result=eng.toggleVision();if(result?.ok)reaction(!!$state().vision);return result};
  $('vision').onclick=()=>response(mode());$('sound').onclick=()=>void sound(rain.paused);$('cat').onclick=()=>response(eng.cat(),{show:true});
- overlay=window.LingfoOverlay?.mount?.({eng,open:panel,body,post,render,artUrl:prefix,document,openInventory:inventory,inDialog:()=>dialog.open});
+ overlay=window.LingfoOverlay?.mount?.({eng,open:panel,body,post,render,artUrl:prefix,document,openInventory:inventory,inDialog:()=>dialog.open,replayCG:(id,after)=>playRough(id,{after})});
  if(overlay)game.classList.add('has-overlay');
  $('map').onclick=()=>overlay?.map?overlay.map():mapView();$('inventory').onclick=()=>overlay?.inventory?overlay.inventory():inventory();
  $('journal').onclick=$('heroReaction').onclick=journal;$('help').onclick=help;access.addEventListener('toggle',()=>{if(access.open)stopLook();schedule()});
  $('close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
- dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.classList.remove('field-bag','notebook','object-scene');game.classList.remove('packing','gal-active');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;filmPlayer?.stop();filmPlayer=null;filmExit=null;dialog.classList.remove('field-bag','notebook','object-scene');game.classList.remove('packing','gal-active');schedule();if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});else view.focus({preventScroll:true})});
  $('lookLeft').onclick=()=>setHeading(heading()-17,true);$('lookRight').onclick=()=>setHeading(heading()+17,true);
  function changeZoom(value){
   if(dialog.open||!window.LingfoBoot?.active||overlay?.holdingMap?.())return;
@@ -993,7 +1038,8 @@
     if(!eng.debug.jump(list.value))return;
     dialog.close();renderingEnding=false;roomId='';render(true);
    }),btn('补齐八件随身物品',()=>{eng.debug.provision();render();inspect()}),btn('继续测试',()=>dialog.close(),'mini secondary'));
-   p.append(btn('解锁全部 CG 与插图（测试）',()=>{if(eng.debug.unlockArt())overlay?.gallery?.('cg')}));
+   p.append(btn('解锁全部 CG 与插图（测试）',()=>{if(eng.debug.unlockArt())overlay?.gallery?.('cg')}),
+    btn('试播开场分镜',()=>playRough('intro',{after:()=>inspect()})),btn('试播鬼桥分镜',()=>playRough('bridge',{after:()=>inspect()})));
    const npcs=eng.debug.conversations(),voice=make('details','debug-catalog debug-voices'),voiceGrid=make('div','debug-investigation-grid');
    voice.append(make('summary','',`NPC 对话直达 · ${npcs.length} 处`),make('p','','查看对话、选择和触发条件。样板 NPC 可直接试剧情前后两种反应。'));
    const pretend=(e,mode,label)=>{
@@ -1051,6 +1097,7 @@
  }
  window.addEventListener('keydown',e=>{
   if(!window.LingfoBoot?.active)return;
+  if(e.code==='Escape'&&filmExit){e.preventDefault();e.stopImmediatePropagation();filmExit();return}
   if(e.code==='F9'||e.key==='F9'){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleDebug();
   }else if(e.code==='Escape'&&(pointerLook.busy()||drag)){e.preventDefault();e.stopImmediatePropagation();stopLook()}
@@ -1101,7 +1148,7 @@
  },1500);
  window.LingfoBoot.onEnter(({mode})=>{
   render(true);
-  if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。檐下有只八音盒，点雾圈调查。按亮起的字签走。');eng.markIntro?.();reaction(false)}
+  if(!$state().ending&&!$state().shownIntro){game.classList.add('opening');post('雨夜入镇。檐下有只八音盒，点雾圈调查。按亮起的字签走。');eng.markIntro?.();reaction(false);if(mode==='new')playRough('intro',{record:true})}
   else if(!$state().ending)post('雨还没停。碰到雾圈可近看，右下角也能打开索引。');
   if($state().sound&&rain.paused)void sound(true);
  });

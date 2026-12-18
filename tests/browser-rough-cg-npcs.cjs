@@ -1,0 +1,42 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pathToFileURL}=require('node:url'),{resolve}=require('node:path');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--no-sandbox']});
+ try{
+  const p=await browser.newPage({viewport:{width:1280,height:800},locale:'zh-CN',reducedMotion:'reduce'});p.setDefaultTimeout(16000);
+  const q=s=>p.locator(s),role=name=>p.getByRole('button',{name,exact:true}),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(pathToFileURL(resolve(__dirname,'../dist/ghost-bridge/index.html')).href,{waitUntil:'domcontentloaded'});
+  await role('开始游戏').click();
+  await q('.rc-film[data-film=intro]').waitFor();
+  assert.equal(await q('.rc-shot').getAttribute('data-shot'),'badge');
+  await role('下一镜').click();assert.match(await q('.rc-caption').textContent(),/零点/);
+  await role('下一镜').click();assert.equal(await q('.rc-shot').getAttribute('data-shot'),'lin');
+  await role('下一镜').click();assert.match(await q('.rc-caption').textContent(),/靈佛鎮/);
+  await role('看完了').click();await q('#panel[open]').waitFor({state:'hidden'});
+  assert.equal(await q('#game').getAttribute('data-room'),'gate');
+  assert.ok(await p.evaluate(()=>LingfoGame.codex.cinematics.intro));
+  await p.reload();await role('继续游戏').click();
+  await q('#game[data-room=gate]').waitFor();assert.equal(await q('.rc-film:visible').count(),0);
+  await role('图鉴').click();await role('CG 与插画').click();
+  await q('.folio-card').filter({hasText:'零点末班车'}).click();
+  await role('播放分镜').click();await q('.rc-film[data-film=intro]').waitFor();
+  await p.keyboard.press('Escape');await q('#panel[open]').getByRole('heading',{name:'图鉴',exact:true}).waitFor();
+  await p.keyboard.press('Escape');
+  const before=await p.evaluate(()=>JSON.stringify([LingfoGame.state,LingfoGame.codex]));
+  await p.keyboard.press('F9');
+  await role('试播鬼桥分镜').click();await q('.rc-film[data-film=bridge]').waitFor();
+  await role('返回现场').click();await q('.debug-select').waitFor();
+  await q('.debug-select').selectOption('shop');await role('跳转').click();
+  await q('#game[data-room=shop]').waitFor();
+  const actor=q('[data-npc="shop"] .npc-stage');await actor.waitFor();
+  const bounds=await actor.boundingBox();assert.ok(bounds.height>70);
+  await q('#sceneArt').evaluate(e=>e.decode());
+  if(process.env.NPC_SHOT)await p.screenshot({path:process.env.NPC_SHOT});
+  await actor.click({position:{x:bounds.width*.50,y:bounds.height*.48}});await q('.vn-name').waitFor();
+  assert.equal(await q('.vn-name').textContent(),'孙掌柜');
+  await role('问点别的').click();assert.match(await q('.vn-lines').textContent(),/铺子在等/);
+  await p.keyboard.press('F9');assert.equal(await p.evaluate(()=>JSON.stringify([LingfoGame.state,LingfoGame.codex])),before);
+  assert.deepEqual(errors,[]);
+  console.log('Fresh opening, all shots, gallery replay, continue without intro, isolated bridge rehearsal and clickable in-world Sun verified.');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

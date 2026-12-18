@@ -72,7 +72,7 @@
   return ({item_oil_lamp:'lamp',item_copper:'coin',item_red_umbrella:'umbrella',item_bronze_ruler:'ruler',item_tea:'tea'})[id]||
    (/bell/.test(id)?'bell':/key/.test(id)?'key':/oil|powder|soup/.test(id)?'flask':'paper');
  }
- function mount({eng,open,body,post,render,artUrl,document:doc=root.document,inDialog=()=>false}){
+ function mount({eng,open,body,post,render,artUrl,document:doc=root.document,inDialog=()=>false,replayCG}){
   const host=doc?.getElementById('immersiveHud');if(!host||!eng||typeof open!=='function')return null;
   const slotsPainted=[],refs=[],bagTab={value:'active'},bookTab={value:'places'},held=root.LingfoHeld?.attach({doc,eng});
   const h=(tag,cls,word)=>{const el=doc.createElement(tag);if(cls)el.className=cls;if(word!==undefined)el.textContent=word;return el};
@@ -238,7 +238,9 @@
      for(const e of data.cg){
       if(!e.open){lock(e.pending?e.name+' · 尚未接入':e.name);continue}
       card(e.name,p=>photo(p,e.file||e.poster,e.name),()=>pane('图鉴 · '+e.kind,e.name,g=>{
-       if(e.motion){
+       if(e.film&&replayCG){
+        photo(g,e.file,e.name,true);g.append(btn('播放分镜',()=>replayCG(e.film,()=>gallery('cg'))));
+       }else if(e.motion){
         const player=h('video','catalog-media');player.src='./art/'+e.motion;player.controls=true;player.playsInline=true;g.append(player);
        }else photo(g,e.file,e.name,true);
        if(e.intro)g.append(h('p','folio-muted',e.intro));
