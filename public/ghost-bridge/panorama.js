@@ -13,9 +13,13 @@
  function point(u,v,yaw,tilt,width,height){
   const f=lens(width,height),a=delta(360*u,yaw)*RAD;
   if(Math.abs(a)>=Math.PI*.5)return null;
-  const latitude=(.5-v)*Math.PI+tilt*RAD;
-  const x=width*.5+f*Math.tan(a),len=Math.hypot(f,x-width*.5),y=height*.5-len*Math.tan(latitude);
+  const x=width*.5+f*Math.tan(a),len=Math.hypot(f,x-width*.5);
+  const [top,size]=vertical(len,tilt,height),y=(v-top)*height/size;
   return x>=0&&x<=width&&y>=0&&y<=height?{x,y}:null;
+ }
+ function vertical(distance,tilt,height){
+  const size=2*Math.atan2(height*.5,distance)/Math.PI;
+  return [Math.max(0,Math.min(1-size,.5+tilt/180-size*.5)),size];
  }
  function span(u0,u1,width){
   const length=(u1-u0)*width;if(!(length>0))return [];
@@ -32,8 +36,7 @@
    const next=Math.min(width,x+tile),mid=(x+next)*.5-width*.5;
    const u0=(yaw+Math.atan((x-width*.5)/f)/RAD)/360;
    const u1=(yaw+Math.atan((next-width*.5)/f)/RAD)/360;
-   const yAngle=Math.atan2(height*.5,Math.hypot(mid,f));
-   const size=sh*2*yAngle/Math.PI,sy=Math.max(0,Math.min(sh-size,(.5+tilt/180)*sh-size*.5));
+   const [top,ratio]=vertical(Math.hypot(mid,f),tilt,height),sy=top*sh,size=ratio*sh;
    const portions=span(u0,u1,sw);let dx=x;
    for(const [sx,count] of portions){
     const dw=(next-x)*count/((u1-u0)*sw);

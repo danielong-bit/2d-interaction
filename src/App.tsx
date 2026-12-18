@@ -10,7 +10,7 @@ export default function App() {
     <iframe
       className="game-frame"
       src={gameUrl}
-      title="明灯传·极乐之梦｜鬼桥环景试玩"
+      title="明灯传·极乐之梦｜灵佛镇五幕版"
       loading="eager"
       allow="autoplay; fullscreen"
       allowFullScreen

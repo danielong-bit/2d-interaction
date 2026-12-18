@@ -1,0 +1,201 @@
+(function (root) {
+  'use strict';
+  const KEY='lingfo-full-campaign-v1', PROFILE='lingfo-full-codex-v1', cats=20, endingNames=['true','normal','bad'];
+  const passport=['item_monk_sutra','item_monk_confession','item_monk_map'];
+  const sacred=['item_bronze_ruler','item_red_umbrella','item_cat_bell','item_oil_lamp'];
+  const remedies={item_tea:[0,21,0],item_lamp_oil:[23,0,0],item_healing_powder:[0,3,32],item_herbal_soup:[8,20,18]};
+  const defaults={item_oil_lamp:'老式黄铜油灯',item_bronze_ruler:'残缺青铜法尺',item_red_umbrella:'驱邪红纸伞',item_cat_bell:'黑猫引灵铃'};
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=(x)=>((x%360)+360)%360;
+  const map=(val)=>val&&typeof val==='object'&&!Array.isArray(val)?val:{};
+  const owns=(x,k)=>Object.hasOwn(x,k);
+  const response=(ok,message='',dialog)=>({ok,message,...(dialog?{dialog}:{})});
+  const chapters=root.LingfoActs||[];
+  const data={nodes:Object.fromEntries(chapters.flatMap(c=>c.nodes||[]).map(n=>[n.id,n])),
+    items:Object.assign({},defaults,...chapters.map(c=>c.items||{})),
+    endings:Object.assign({},...chapters.map(c=>c.endings||{}))};
+  function fresh(){
+    return {room:'gate',act:1,yaw:data.nodes.gate?.yaw??180,vision:false,yang:86,sanity:90,hp:100,trust:0,
+      items:{item_oil_lamp:1},flags:{},memories:{},seen:{},visited:{gate:true},equipped:'item_oil_lamp',
+      ending:null,sound:false,lastCat:0,age:0,shownIntro:false};
+  }
+  function sanitize(raw){
+    const s=fresh();
+    try {
+      const p=typeof raw==='string'?JSON.parse(raw):raw;
+      if(!p||typeof p!=='object')return s;
+      s.room=owns(data.nodes,p.room)?p.room:s.room;
+      for(const [k,lim] of Object.entries({act:[1,5],yaw:[0,360],yang:[0,100],sanity:[0,100],hp:[0,100],trust:[-30,30],lastCat:[0,2e9],age:[0,2e9]})){
+        if(typeof p[k]==='number'&&Number.isFinite(p[k]))s[k]=clamp(p[k],...lim);
+      }
+      for(const k of ['vision','sound','shownIntro'])s[k]=p[k]===true;
+      for(const k of ['flags','seen','visited']){
+        s[k]=Object.fromEntries(Object.entries(map(p[k])).filter(([id,x])=>id.length<120&&x===true));
+      }
+      s.memories=Object.fromEntries(Object.entries(map(p.memories)).filter(([id,v])=>
+        id.length<120&&typeof v?.title==='string'&&typeof v?.text==='string').slice(0,30).map(([id,v])=>[id,{title:v.title.slice(0,180),text:v.text.slice(0,1600)}]));
+      s.items={item_oil_lamp:1,...Object.fromEntries(Object.entries(map(p.items)).filter(([id,v])=>
+        owns(data.items,id)&&Number.isFinite(v)&&v>0).map(([id,v])=>[id,clamp(Math.floor(v),1,99)]))};
+      s.equipped=s.items[p.equipped]&&sacred.includes(p.equipped)?p.equipped:s.equipped;
+      s.ending=endingNames.includes(p.ending)?p.ending:null;
+      s.visited[s.room]=true;
+    }catch{}
+    return s;
+  }
+  function createSession(storage){
+    let s=fresh(),timer=null,codex={memories:{},endings:{},scenes:{}};
+    try{
+      s=sanitize(storage?.getItem(KEY));
+      const old=map(JSON.parse(storage?.getItem(PROFILE)||'{}'));
+      codex={memories:map(old.memories),endings:map(old.endings),scenes:map(old.scenes)};
+    }catch{}
+    const room=()=>data.nodes[s.room]||data.nodes.gate;
+    const save=()=>{
+      Object.assign(codex.memories,s.memories);Object.assign(codex.scenes,s.visited);
+      if(s.ending)codex.endings[s.ending]=true;
+      try{storage?.setItem(KEY,JSON.stringify(s));storage?.setItem(PROFILE,JSON.stringify(codex))}catch{}
+    };
+    const lazySave=()=>{
+      if(!storage||timer||typeof setTimeout!=='function')return;
+      timer=setTimeout(()=>{timer=null;save()},160);
+    };
+    function allow(rules){
+      if(!rules||!rules.length)return true;
+      if(typeof rules==='string')rules=[rules];
+      if(!Array.isArray(rules))return false;
+      return rules.every(rule=>{
+        if(Array.isArray(rule))return rule.some(x=>allow([x]));
+        if(typeof rule!=='string')return false;
+        if(rule[0]==='!')return !allow(rule.slice(1));
+        if(rule==='vision')return s.vision;
+        const [type,id,n]=rule.split(':');
+        if(type==='flag')return !!s.flags[id];
+        if(type==='item')return s.items[id]>=(Number(n)||1);
+        if(type==='act')return s.act>=Number(id);
+        if(type==='trust')return s.trust>=Number(id);
+        if(type==='memories')return Object.keys(s.memories).length>=Number(id);
+        if(type==='seen')return !!s.seen[id];
+        return false;
+      });
+    }
+    function adjust(yang=0,sanity=0,hp=0){
+      const limit=s.room==='hall'?0:1;
+      s.yang=clamp(s.yang+yang,limit,100);s.sanity=clamp(s.sanity+sanity,limit,100);s.hp=clamp(s.hp+hp,1,100);
+      if(s.sanity<=1||s.yang<=1)s.vision=false;
+    }
+    function effect(e,token){
+      if(!e||token&&s.seen[token])return '';
+      for(const id of e.take||[]){if(s.items[id]>1)s.items[id]--;else if(id!=='item_oil_lamp')delete s.items[id]}
+      for(const id of e.give||[]){if(owns(data.items,id))s.items[id]=clamp((s.items[id]||0)+1,1,99)}
+      for(const id of e.flags||[])s.flags[id]=true;
+      if(e.act)s.act=Math.max(s.act,clamp(e.act,1,5));
+      for(const m of (Array.isArray(e.memory)?e.memory:e.memory?[e.memory]:[])){
+        if(m?.id)s.memories[m.id]={title:m.title,text:m.text};
+      }
+      s.trust=clamp(s.trust+(e.trust||0),-30,30);
+      adjust(e.yang,e.sanity,e.hp);
+      if(!s.items[s.equipped])s.equipped='item_oil_lamp';
+      if(token)s.seen[token]=true;
+      save();return e.notice||'';
+    }
+    function go(to){
+      if(s.ending)return response(false,'本周目已结束，可以重新入镇。');
+      const destination=room()?.exits?.find(x=>x.to===to&&allow(x.need));
+      if(!destination){
+        const x=room()?.exits?.find(e=>e.to===to);
+        return response(false,x?.blocked||'这条路现在还过不去。');
+      }
+      if(!owns(data.nodes,to))return response(false,'此处没有相通的路。');
+      const from=s.room;
+      s.room=to;s.visited[to]=true;
+      const target=room();
+      s.yaw=wrap(target.fromYaw?.[from]??target.yaw??180);
+      if(s.vision)adjust(s.equipped==='item_red_umbrella'?-.4:-.8,-.35);
+      save();return response(true,target.arrival||'');
+    }
+    const action=(id)=>room()?.actions?.find(x=>x.id===id);
+    function interact(id){
+      if(s.ending)return response(false,'这场梦已经结束。');
+      const a=action(id);
+      if(!a)return response(false,'这里没有可调查的东西。');
+      if(!allow(a.need))return response(false,a.hint||'线索还不够。');
+      const solved=s.seen[a.id]&&(a.kind==='puzzle'||a.once);
+      if(solved)return response(true,'已记录。',{...a,completed:true,choices:undefined,puzzle:undefined});
+      if(['read','use','trade'].includes(a.kind)&&!a.choices){
+        const msg=effect(a.effect,a.repeat?undefined:a.id);
+        if(!a.effect){s.seen[a.id]=true;save();}
+        return response(true,msg,a.text||a.art?{...a}:undefined);
+      }
+      return response(true,'',a);
+    }
+    function ending(intent){
+      const k=(intent==='stay'||s.yang<=0||s.sanity<=0)?'bad':intent==='break'&&
+        passport.every(i=>s.items[i]>0)&&Object.keys(s.memories).length>=6&&s.flags.seal_3?'true':'normal';
+      s.ending=k;s.vision=false;save();
+      return response(true,'',{...data.endings[k],kind:'ending',ending:k});
+    }
+    function choose(id,index){
+      if(s.ending)return response(false,'这场梦已经结束。');
+      const a=action(id),ch=a?.choices?.[index];
+      if(!ch||!allow(a.need)||!allow(ch.need))return response(false,'这个选项还不能用。');
+      const token=typeof ch.once==='string'?ch.once:(ch.once===true||ch.effect&&!ch.repeat)?a.id+'#'+index:undefined;
+      if(token&&s.seen[token])return response(false,'这件事已经决定。');
+      const message=effect(ch.effect,token)||ch.text||'';
+      if(token&&!s.seen[token]){s.seen[token]=true;save();}
+      if(ch.end)return ending(ch.end);
+      const dialog={...a,text:ch.text||a.text,selection:index};
+      return response(true,message,dialog);
+    }
+    function answer(id,input){
+      if(s.ending)return response(false,'这场梦已经结束。');
+      const a=action(id);
+      if(!a?.puzzle||!allow(a.need))return response(false,a?.hint||'机关还不能动。');
+      if(s.seen[id])return response(true,'机关已打开。',{...a,completed:true,puzzle:undefined});
+      const expected=a.puzzle.answer||[],values=Array.isArray(input)?input:[input];
+      const correct=values.length===expected.length&&expected.every((v,j)=>String(v)===String(values[j]));
+      if(!correct){
+        adjust(s.act>=4?-3:-1,s.act>=3?-3:-2,s.act>=4?-2:0);save();
+        return response(false,a.puzzle.fail||'纹路没有对上。再看看手记中的线索。');
+      }
+      const msg=effect(a.effect,id)||a.success||'机关松开了。';
+      s.seen[id]=true;save();
+      return response(true,msg,{...a,text:(a.success||msg)+(a.result?'\n'+a.result:''),completed:true,puzzle:undefined});
+    }
+    function tick(seconds){
+      if(!s.vision||s.ending)return;
+      const t=clamp(Number(seconds)||0,0,2);
+      adjust(-t*(s.equipped==='item_red_umbrella'?.18:.4),-t*.26);
+      lazySave();
+    }
+    function cat(){
+      const now=Date.now()/1000,elapsed=now-s.lastCat;
+      if(elapsed<cats)return response(false,`玄猫甩甩尾巴。再等 ${Math.ceil(cats-elapsed)} 秒。`);
+      s.lastCat=now;adjust(s.equipped==='item_cat_bell'?17:11,18,5);
+      const goal=room()?.cat||[
+        '猫瞳映出墙上的三处暖痕。那不是阳光。',
+        '黑猫闻了闻旧纸，脚下转向一座仍留着家人气味的老宅。',
+        '它在铁门前停住，听校墙后两只空茶盏碰响。',
+        '桥对岸有风。它朝白灯望去，又回头看了一眼古刹。',
+        '它不肯离开灯光。你可以先回镇上，把忘了的故事找回来。'
+      ][clamp(s.act-1,0,4)];
+      save();return response(true,goal);
+    }
+    return {get state(){return s},get codex(){return codex},data,room,allow,go,interact,choose,answer,
+      consume(id){if(!remedies[id]||!s.items[id])return response(false,'没有可用的补给。');if(s.ending)return response(false,'这场梦已经结束。'); const [yang,sanity,hp]=remedies[id];effect({take:[id],yang,sanity,hp});return response(true,'使用：'+data.items[id]);},
+      isConsumable(id){return !!remedies[id];},
+      restart(){const sound=s.sound;s=fresh();s.sound=sound;save();return response(true,'零点末班车再次靠站。')},
+      equip(id){if(!sacred.includes(id)||!s.items[id])return response(false,'这件物品不能装备。');s.equipped=id;save();return response(true,'已装备：'+data.items[id]);},
+      toggleVision(){
+        if(s.ending)return response(false,'这场梦已经结束。');
+        if(!s.vision&&s.yang<3)return response(false,'灯快灭了。先摸摸玄猫，定一定神。');
+        s.vision=!s.vision;if(s.vision){s.flags.spirit_seen=true;adjust(-.4,-.4);}
+        save();return response(true,s.vision?'猫瞳里浮出另一座镇。':'灯焰归于暖黄。');
+      },
+      tick,cat,setYaw(yaw){if(Number.isFinite(yaw)){s.yaw=wrap(yaw);lazySave()}},
+      setSound(on){s.sound=!!on;save()},
+      markIntro(){s.shownIntro=true;save()},
+      save};
+  }
+  let store;try{store=root.localStorage}catch{}
+  root.LingfoGame=createSession(store);
+  if(typeof module==='object')module.exports={data,createSession,sanitize,KEY};
+})(typeof globalThis==='object'?globalThis:this);

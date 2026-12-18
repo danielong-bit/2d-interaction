@@ -1,0 +1,149 @@
+(() => {
+ 'use strict';
+ const win = window;
+ win.LingfoActs ||= [];
+ const ex = (key,to,label,need,blocked) => ({key,to,label,...(need?{need,blocked}:{})});
+ const op = (id,label) => ({id,label});
+ const read = (id,label,text,extra = {}) => ({id,label,kind:'read',text,...extra});
+ const use = (id,label,text,extra = {}) => ({id,label,kind:'use',text,...extra});
+ const talk = (id,label,portrait,text,choices,extra = {}) => ({id,label,kind:'talk',portrait,text,choices,...extra});
+ const choice = (label,text,effect,once,need) => ({label,text,effect,...(once?{once}:{}),...(need?{need}:{})});
+ const solve = (id,label,text,options,answer,effect,extra = {}) => ({id,label,kind:'puzzle',text,once:true,effect,...extra,puzzle:{mode:extra.mode||'sequence',options,answer,fail:extra.fail||'机关轻颤，重新归位。答案藏在已见过的旧物里，你仍可离开核对。'}});
+ const memory = (id,label,text,art) => read('memory_'+id,label,text,{art,once:true,effect:{memory:{id,title:label,text},notice:'已记入《灵佛烟火志》。'}});
+ const flat = (id,title,desc,art,exits,actions) => ({id,title,desc,art,flat:true,exits,actions});
+ const ART='close-early.webp', BENCH='close-cabinet.webp', MIRROR='lin-mirror.webp', ALTAR='lin-altar.webp';
+ const ITEMS={
+  item_oil_lamp:'老式黄铜油灯',item_copper:'民国铜钱',item_paper_money:'往生冥纸',item_tea:'陈年粗茶',
+  item_lamp_oil:'松脂灯油', item_healing_powder:'止血散',item_herbal_soup:'安神驱邪汤',
+  item_needle:'朱砂穿线针',item_watch_pass:'巡夜放行牌',item_wish_ledger_page:'镇民许愿名册残页',
+  item_cracked_tablet:'裂纹牌位',item_rusty_iron_key:'生锈铁钥匙',item_cinnabar_talisman:'朱砂黄符',
+  item_bronze_ruler:'残缺青铜法尺',item_cat_bell:'黑猫引灵铃',item_boat_letter:'未寄出的家书',
+  item_ferry_stub:'旧船票',item_red_thread:'未断的红线'
+ };
+ const nodes=[
+  {id:'gate',title:'入镇牌坊',desc:'末班车没有开走的声音。手机定格在 00:00，回头只剩雾。',art:'gate.webp',exits:[
+   ex('w','street','提灯入镇'),ex('d','alley','绕看牌坊旁的夹巷')
+  ],actions:[
+   talk('prologue','回想末班车','lin','失业那天，林小盏把工牌反扣在桌上。今晚短视频里的古镇却像认得她：镜头里偏偏缺了一个提灯的人。玄猫尾巴骤然绷直，爪尖扣进她的外套。',[
+    choice('把玄猫抱紧，先查清来路','“不是非求谁给我一条路。” 玄猫在她腕上蹭了一下。',{trust:1,give:['item_oil_lamp'],flags:['vow_help'],notice:'黄铜油灯已在行囊。'},'prologue_choice'),
+    choice('记住视频里的许愿话','她没有照念，只把那句“从此不用愁”记进手记。心底竟有一瞬觉得轻松。',{yang:4,give:['item_oil_lamp'],flags:['vow_price'],notice:'黄铜油灯已在行囊。'},'prologue_choice')
+   ]),
+   read('ticket','翻开手机与末班车票','零点。没有信号，也没有未接来电。车票背面夹着一枚旧铜钱，比刚才找回来的硬币多一层霉绿。',{art:ART,once:true,effect:{give:['item_copper'],notice:'拾到民国铜钱。'}}),
+   read('sign','掀开失灵的打卡牌','灯箱熄了，玻璃仍亮着一句广告。玄猫盯着的却是背后的朱字：“入此坊者，只记生辰，不计归期。”',{art:ART,need:['vision'],hint:'让玄猫看看灯箱背后。'}),
+   memory('01','民国廿一年修路功德残碑','二十七户终于凑齐修路钱。最末一笔只有三文，挑夫赵二。刻字的人没有把他挤进角落。碑脚还剩半句：“愿往来旅人夜行不迷。”')
+  ]},
+  {id:'street',title:'十字路口',desc:'面汤不冒热气；锣响过，大街上的雨仍停在同一拍。',art:'street.webp',exits:[
+   ex('w','temple','上行：古寺山门'),ex('a','school','向西：古镇学校'),ex('d','bridge','向东：三岔桥头'),ex('s','gate','往南：入镇牌坊'),ex('','alley','转入夹巷')
+  ],actions:[
+   talk('zhao','与赵师傅交谈','zhao','他替她把长凳拖出来，凳面早已被第二个人坐热。“年轻人总该吃碗热的。先吃，账以后再说。”他抬头却问门口：“小梁，今天还去看电灯吗？”',[
+    choice('替他擦净赊账板，不留下学生姓名','赵师傅忽然不笑了，用围裙擦过眼睛，只把下一碗面的铜钱压进她手里。“别叫他回来还。雾起前，他是有地方可去的。”',{give:['item_tea'],trust:2,flags:['vow_help','zhao_debt_erased'],notice:'得到粗茶；记下赵师傅不愿声张的恩情。'},'zhao_choice'),
+    choice('替他照价记账，换一壶灯油','他把她的名字写进账本，手抖了一下。“有了价，总比欠着强。”灯油里浮着一行她没有写过的名字。',{give:['item_lamp_oil'],yang:-7,flags:['vow_price','zhao_debt_recorded'],notice:'得到灯油，但赊账板记下了你的名字。'},'zhao_choice')
+   ]),
+   talk('geng','拦住巡夜老耿','geng','老人敲过铜锣，另一头无人接更。他没有看她，先把四下街口数了一遍：“夜里湿，砖上的字得斜提灯。直照只会把字照没。”',[
+    choice('帮他报一遍更，让他放下锣','他让开一步，把放行牌倒扣塞给她。“老师信这个，不信陌生人说的一口好话。”',{give:['item_watch_pass'],trust:1,flags:['vow_help','geng_rest'],notice:'巡夜放行牌可用来和学校守门人交涉。'},'geng_choice'),
+    choice('要一点松脂灯油，自己找路','“拿去。遇见提灯的人，千万别跟他借后半夜。”',{give:['item_lamp_oil'],notice:'得到一小壶灯油，未承诺替他接更。'},'geng_choice')
+   ]),
+   memory('02','赵师傅的赊账粉笔板','赊账栏六碗阳春面都划掉了，粉笔下有一道年久的深印：“娃还长身体。考上省城再说。”'),
+   read('postbox','拨开民国邮筒的投口','绿色的漆只剩半边。邮差收件日留在民国廿四年冬，没有写他是否回来过。投口缠了一条未断的红线。',{art:ART,once:true,effect:{give:['item_red_thread']}}),
+   read('vending','看看不亮的自动贩卖机','玻璃里的街道人声鼎沸，外面的街却空着。最底一格摆着一张旧冥纸，折过三折，像有人特地留在出货口。',{art:ART,once:true,effect:{give:['item_paper_money']}}),
+   talk('street_trade','到杂货小摊换补给','zhao','摊上不开价，只放着两个圆碟：一个压铜钱，一个压旧冥纸。木牌写着“钱不问来路，人多问一声”。',[
+    choice('付铜钱换粗茶','老摊主往纸袋里多捏了一点茶叶。',{take:['item_copper'],give:['item_tea'],notice:'买到粗茶。'},'buy_tea',['item:item_copper']),
+    choice('付冥纸换灯油','油嘴落下最后一滴，像锣声落尽。',{take:['item_paper_money'],give:['item_lamp_oil'],notice:'买到灯油。'},'buy_oil',['item:item_paper_money'])
+   ]),
+   read('apothecary_tip','百草堂门上的小牌','赠药从后窗递进去，铜钱在前柜收。两道门都朝着街，没有锁。')
+  ]},
+  {id:'alley',title:'小巷 · 法线暗墙',desc:'窄巷只有一块砖是干的，灯离得太正反而照不清。',art:'alley.webp',exits:[
+   ex('w','street','回十字路口'),ex('s','gate','绕回入镇牌坊'),ex('d','doctor','到百草堂后窗')
+  ],actions:[
+   read('alley_smoke','看墙上的旧灯烟','最左一块砖有陈灰，正中只有湿痕，右侧快被青苔盖住。斜照总比直照可靠，玄猫先蹭左边，再抬头盯住墙心。',{art:ART}),
+   solve('alley_lamp','拖动黄铜油灯照墙','把灯贴近砖壁擦出一道斜光，从左侧烟痕缓慢移到正中再偏右。玄猫不会替你看清字，但会在每处有旧刻痕时停住。',[op('left','左侧烟痕'),op('center','墙心湿砖'),op('right','右边青苔')],['left','center','right'],{give:['item_wish_ledger_page'],act:2,flags:['ledger_read'],notice:'名册残页入手。第二幕：纸替与贪欲。'},{mode:'lamp',art:ART,fail:'没能照出完整的三枚阴刻；先从左侧烟痕，平稳移到右边。'}),
+   read('alley_ledger','翻看名册残页','五个旧印从纸角绕了一圈：“乾（天）→ 离（火）→ 震（雷）→ 坎（水）→ 坤（地）”。林氏的名字在“代受”二字下面；最新一行没有生辰。',{need:['item:item_wish_ledger_page'],art:ART})
+  ]},
+  flat('doctor','百草堂 · 后窗药柜','窗外的雷光照亮一排磨得发亮的铜环。','close-early.webp',[
+   ex('a','alley','回夹巷'),ex('s','street','回主要大街')
+  ],[
+   talk('doctor_talk','与孙大夫交谈','doctor','他把旧药单朝里折，不让人看见盖在姓名上的“未收诊金”。“别叫我去庙里求药，当年的药是给人吃的，不是替人许愿的。”',[
+    choice('请他教一方，自己称药','他把秤砣放回你手心：“生姜暖里，甘草调和，茯苓安神。先暖后和再定魂。”',{flags:['herbal_lesson','vow_help'],trust:1,notice:'孙大夫教了赠药旧方。'},'doctor_choice'),
+    choice('领应急止血散，先不打听','“拿着。人夜里不舒服，就先坐会儿，别忙着求什么一辈子。”',{give:['item_healing_powder'],flags:['doctor_aid'],notice:'得到止血散。仍可在旧药方上自行辨方。'},'doctor_choice')
+   ]),
+   memory('03','孙大夫的赠药旧方笺','“西巷寡妇风寒，附姜糖二两，莫提钱字。”药方右脚另一行小楷：“先暖里用姜，次调和以草，末安神取苓。”'),
+   solve('herbs','拉开药屉配伍称药','按旧方给三味药分先后。方旁写着“先暖里、次调和、末安神”，还有两个看似相近的药名。',[op('ginseng','人参'),op('poria','茯苓'),op('ginger','生姜'),op('licorice','甘草'),op('lotus','莲心')],['ginger','licorice','poria'],{give:['item_herbal_soup','item_bronze_ruler'],flags:['herbal_done'],notice:'获得安神驱邪汤、残缺青铜法尺。法尺可为旧铁门或镇雾提供备用手段。'},{art:ART})
+  ]),
+  {id:'lin',title:'林家老宅门前',desc:'一对石狮叼着褪色的红纸。门口的铜铃先响，玄猫才碰到它。',art:'lin.webp',exits:[
+   ex('a','shop','返回纸扎街'),ex('d','pier','沿河到渡口'),ex('w','lin_hall','推开林家大门',['act:2'],'宅门扣着一枚没有生辰的木牌；先去夹巷确认镇民名册。')
+  ],actions:[
+   memory('04','未缝完的红布虎头鞋','鞋底还穿着针，压着一张米纸：“不求大富大贵，只求阿宝今年冬天不咳了。”路过的人把鞋放在门外，像怕它被愿簿认领。'),
+   read('stone_lions','摸一摸石狮缺口','林小盏记得小时候躲在狮座后面数灯笼。可这对狮子嘴里衔的石珠，怎么会同时照出她的影子？',{art:ART})
+  ]},
+  flat('lin_hall','林家 · 红白喜堂','喜幛还没揭，孝布已盖住半扇门。','close-early.webp',[
+   ex('s','lin','退出院门'),ex('a','lin_bedroom','看旧卧房'),ex('w','lin_altar','到祖先供桌')
+  ],[
+   read('lin_floor','掀开喜堂供席','供席下一张木牌样稿，写着“雨先湿瓦，灯方可点，友归之后方安”。下方原有四个生辰，已经被同一种笔迹划去。',{art:ART,once:true,effect:{flags:['lin_order_seen']}}),
+   read('lin_chair','看两把空椅','一把椅正对门，另一把正对镜。喜堂旧规矩是等新郎先坐，这场喜事却好像在等镜子里的人先出声。',{art:ART})
+  ]),
+  flat('lin_bedroom','林家 · 铜镜卧房','衣柜半开，镜中那扇窗却从没贴过喜字。',MIRROR,[
+   ex('d','lin_hall','回到喜堂'),ex('w','lin_altar','沿屏风到供桌')
+  ],[
+   read('lin_mirror','拨正旧铜镜','铜镜上映出四只香碗，雨居最早，灯的底座贴着第二道白蜡。余下两碗一刻“友”，一刻“安”；安的一只已经熄透。',{art:MIRROR,once:true,effect:{flags:['lin_mirror_seen']}}),
+   read('lin_ribbon','打开柜屉里的红帕','红帕绣着“阿宝”。玄猫卧在红帕边，没有像平时一样去抓它。很久以前，也有人答应过不把孩子留在这里。',{art:MIRROR})
+  ]),
+  flat('lin_altar','林家 · 祖先牌位供桌','四块枣木牌位有新挪动过的印子。',ALTAR,[
+   ex('s','lin_hall','返回喜堂'),ex('a','lin_bedroom','返回旧卧房')
+  ],[
+   solve('lin_tablet','按祖龛旧规排四块牌位','灵视下每块底座都有一只小香碗。喜堂与铜镜各留了半条旧规，按碗依次归座。',[op('peace','安'),op('friend','友'),op('lamp','灯'),op('rain','雨')],['rain','lamp','friend','peace'],{give:['item_cracked_tablet'],flags:['lin_tablet_done'],notice:'得到裂纹牌位；背面有极浅的名字。'},{art:ALTAR,need:['vision'],hint:'开黑猫灵视，才能看见牌位底座的朱印。'}),
+   read('lin_rub','从裂纹里拓出名字','玄猫拨开布灰，裂缝下面渐渐显出“林小盏”三个字。笔锋像她小时候见过的字，却不是家里任何人的手。',{art:ALTAR,need:['item:item_cracked_tablet','vision'],once:true,effect:{flags:['lin_name_seen']}})
+  ]),
+  {id:'shop',title:'陰德紙扎鋪 · 前堂',desc:'门缝里一股新糨糊味。纸扎脸排排朝门，最深处那尊朝着柜台。',art:'shop.webp',exits:[
+   ex('a','bridge','回三岔桥头'),ex('d','lin','沿岸到林家'),ex('w','shop_work','进后堂扎纸台',['act:2','item:item_cracked_tablet'],'柜台门闩用林家祖龛的旧印认人。阴影指向河边林宅。'),ex('s','pier','沿青雾运河到渡口')
+  ],actions:[
+   talk('paper_master','向孙掌柜打听迎亲','shop','他手里那页账本刚好挡住喉结。“一身纸替，替你还愿，也替你受苦。你要是拿不准该替哪一笔，问问阁楼里那位。记住，有呼吸的不一定是真身。”',[
+    choice('替无主纸人割断红线，不把账写进林家名下','孙掌柜沉默半晌，把最细的朱砂针放到她掌心。“纸人听见名字才会转头。放心，这根针可以替你断它的结，别人不需要再付一次。”',{give:['item_needle'],trust:2,flags:['vow_help','paper_owner_help'],notice:'得到朱砂穿线针，可走断红线的备用解法。'},'paper_choice'),
+    choice('以自己的名字作押，换开柜暗记','“我只收你的一划。”孙掌柜递来纸角。林小盏拎灯一照，纸上自己的名字已经写全。',{yang:-9,flags:['vow_price','paper_debt','paper_owner_price'],notice:'得到掌柜口诀：先压乾，再循火、雷、水、地；纸契留下名字。'},'paper_choice')
+   ]),
+   memory('05','孙掌柜的义扎账本','“零文、零文、仍是零文。”几件纸棉衣写着无名收件人。最后那匹引路纸马没有缰绳，他在纸边写了一句：“黄泉路冷，别冻着。”'),
+   read('shop_slots','听柜台后的檐水','檐水一连落下三滴，第四滴响在屋里。孙掌柜往纸人脖子上搭了一件薄衣，领口随呼吸一张一翕。',{art:BENCH})
+  ]},
+  flat('shop_work','紙扎鋪 · 红线工作台','五孔缠着新旧两种线，剪错会一起绞紧。','close-cabinet.webp',[
+   ex('s','shop','回前堂'),ex('a','shop_loft','登二楼纸人阁'),ex('w','shop_shrine','转过隔板到神龛')
+  ],[
+   read('shop_note','比对名册上的五个旧印','名册纸角由内向外绕着乾、离、震、坎、坤。工作台的孔旁还刻着两个假印，若误牵，整根线要重新起。',{art:BENCH,need:['item:item_wish_ledger_page']}),
+   solve('paper_thread','牵引五处红线并盖朱砂印','先在阁楼辨出那尊真正在呼吸的纸人，再依名册的符印走线。最后一个印落下时，柜后的纸契就会松开。',[op('earth','坤 · 地'),op('mount','艮 · 山'),op('water','坎 · 水'),op('sky','乾 · 天'),op('lake','兑 · 泽'),op('thunder','震 · 雷'),op('fire','离 · 火')],['sky','fire','thunder','water','earth'],{flags:['paper_lock_open','paper_ritual'],notice:'红线松开。去神龛下打开暗屉。'},{art:BENCH,need:['flag:paper_truth','item:item_wish_ledger_page'],hint:'先到阁楼开灵视辨伪，再读小巷名册上的红线阵序。'})
+  ]),
+  flat('shop_loft','紙扎鋪 · 等身纸人阁楼','最冷的那尊纸人，嘴边却先起了水气。','close-cabinet.webp',[
+   ex('s','shop_work','下楼回工作台'),ex('d','shop_shrine','沿里梯去神龛')
+  ],[
+   solve('shop_identify','在三尊纸人中辨出活息','玄猫避开中央红衣纸人的脚。积尘显示两旁纸人的胸口没有抬起过；中间纸人虽不在地上留下影子，领口却随气息微动。',[op('left','左 · 白衣抱灯'),op('center','中 · 红衣领口'),op('right','右 · 童子托盘')],['center'],{flags:['paper_truth'],notice:'识破纸替：掌柜只是一层纸，阁楼红衣却在吐息。'},{mode:'select',art:BENCH,need:['vision'],hint:'关掉表面的灯色，开灵视观察纸衣有没有呼吸。'}),
+   use('paper_needle','用朱砂针挑断名契','你没有刺进那尊纸人的身子，只把它颈边缠住“代受”二字的死结挑开。楼下神龛传来抽屉滑响。',{art:BENCH,need:['item:item_needle','flag:paper_truth'],hint:'此法要认出活纸人，也需要掌柜给你的穿线针。',once:true,effect:{flags:['paper_lock_open','paper_mercy'],notice:'断名契代替了五印阵，暗屉已松。'}})
+  ]),
+  flat('shop_shrine','紙扎鋪 · 无面神龛','黑木柜最细一道缝，夹着一条没有剪断的牵线。','close-cabinet.webp',[
+   ex('s','shop_work','回工作台'),ex('a','shop_loft','回阁楼')
+  ],[
+   use('shop_drawer','拉开神龛下的木暗屉','铁钥碰在雕花木沿上，发出从学堂传来的铃声。朱砂黄符底下还有一张薄纸，写着“放学后，后铁门见”。',{art:BENCH,need:['flag:paper_lock_open'],hint:'用五印阵开暗屉，或找掌柜借到朱砂针并割断名契。',once:true,effect:{give:['item_rusty_iron_key','item_cinnabar_talisman'],act:3,flags:['shop_done'],notice:'铁钥、黄符入手。第三幕：校园残响。'}}),
+   read('shrine_incense','看神龛上熄了的香','无面像下面的第一柱香没有点过。谁把愿写在上面，谁的名字就会最先见到火。',{art:BENCH})
+  ]),
+  {id:'pier',title:'青雾渡口',desc:'乌篷船绳打了三个结。船夫抬头，不问你要去哪，只问你等谁。',art:'pier.webp',exits:[
+   ex('a','lin','沿水回林宅'),ex('s','shop','回纸扎街'),ex('w','pier_booth','查看旧售票亭')
+  ],actions:[
+   talk('boatman','与老蒋交谈','jiang','老蒋把竹篙下到水里，回手时篙梢还是干的。“你别问出路。雾没退之前，没人能靠岸。”他把一个留了很久的空位朝对岸挪了挪。',[
+    choice('答应把家书送到该去的地方','他把半张盖坏的船票递来。“日期不是走错了，是我一直没敢去。”',{give:['item_ferry_stub'],flags:['vow_help','jiang_trust'],trust:2,notice:'得到旧船票，可用它加快对日期的查证。'},'jiang_choice'),
+    choice('问能不能拿渡钱，买一条不回头的路','“我年轻的时候也这么想。后来才晓得，不想回头和不能回头差得远。”他给出一张冥纸，但没给她船票。',{give:['item_paper_money'],yang:-4,flags:['vow_price','jiang_fare'],notice:'得到往生冥纸；仍可查阅售票亭留存底联。'},'jiang_choice')
+   ]),
+   memory('08','船夫老蒋未寄出的家书','民国廿四年冬，写给柳溪对岸的阿翠：“再攒两趟船钱就娶你进门。咱俩既然早就许了平平安安，这回上岸先见一次面，再去还愿。”'),
+   use('pier_letter_item','收起石凳下的家书','旧字发潮还能读出“廿四年冬”。纸背画着一盏荷花灯，灯角向对岸翘。',{art:ART,once:true,effect:{give:['item_boat_letter']}})
+  ]},
+  flat('pier_booth','青雾渡口 · 旧售票亭','玻璃蒙尘，倒影中有人一直站在对岸。','close-early.webp',[
+   ex('s','pier','回乌篷船边')
+  ],[
+   read('pier_ticket_copy','翻售票底联','册上记着废票两张，其中一张写“民国廿四年冬，柳溪”，背面有荷花形槽。老蒋一直把这一张压在最上面。',{art:ART,once:true,effect:{give:['item_ferry_stub']}}),
+   solve('pier_lantern','补票、折家书、放河灯','看过家书再按实际日期补戳。铃铛会在最后一盏灯漂出船影之后响；先放空灯，只会把收不到的声音留在水上。',[op('wrong','戳 · 民国廿六年夏'),op('lotus','把家书折入荷花灯'),op('stamp','戳 · 民国廿四年冬'),op('water','将荷花灯推向对岸'),op('ash','焚烧家书')],['stamp','lotus','water'],{give:['item_cat_bell'],flags:['pier_letter_sent'],trust:1,notice:'河灯终于过岸。获得黑猫引灵铃。'},{art:ART,need:['item:item_boat_letter','item:item_ferry_stub'],hint:'家书在石凳下。若没从老蒋手里接到船票，可以翻这里的旧票底联。'})
+  ])
+ ];
+ // The drugstore can be reached from both the main street and the alley; the
+ // optional fifth button leaves directional movement on the primary axis.
+ nodes.find(n=>n.id==='street').exits.push(ex('','doctor','转入百草堂'));
+ const pier=nodes.find(n=>n.id==='pier');
+ Object.assign(pier.exits.find(x=>x.to==='pier_booth'),{u:.77,v:.54});
+ Object.assign(pier.actions.find(a=>a.id==='boatman'),{u:.22,v:.58});
+ Object.assign(pier.actions.find(a=>a.id==='pier_letter_item'),{u:.74,v:.63});
+ win.LingfoActs.push({nodes,items:ITEMS});
+})();
