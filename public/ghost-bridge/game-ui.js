@@ -135,7 +135,7 @@
    const standard=base!==roomArt(n,$state())?image(base):null;
    const substitute=rec?.state==='ready'?rec:standard?.state==='ready'?standard:image('./art/pano-bridge.webp');
    if(substitute?.state==='ready'){
-    const moving=!!drag||settling||!!free?.edge||zoom!==zoomAim;
+    const moving=!!drag||settling||pointerLook.active()||zoom!==zoomAim;
     const maxPixels=moving?1900000:8300000;
     const scale=Math.min(devicePixelRatio||1,moving?1.35:2,Math.sqrt(maxPixels/(w*h)));
     const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
@@ -369,7 +369,7 @@
   if(walkCue(e)){travelling=true;moveTimer=setTimeout(move,566)}else move();
  }
  function interact(a){
-  if(!a||travelling)return;
+  if(!a||travelling||pointerLook.busy())return;
   stopLook();reaction(true,a.kind==='talk'?'倾听':'细察');
   const out=eng.interact(a.id);
   response(out,{show:true,action:a});
@@ -647,7 +647,7 @@
  }
  function help(){
   panel('灵佛镇 · 夜行须知','怎么走、怎么看',p=>{
-   line(p,'全景中按一下鼠标中键，移动鼠标即可环视。再按中键或 Esc 退出。也可右键拖动，或按左右方向键转头。固定画面不会旋转。W / A / S / D 只在画面上对应字签亮起时生效。左键点字签走路，点雾圈近看。');
+   line(p,'全景中按一下鼠标中键，锁住鼠标并居中环视。再按中键或 Esc 退出。也可右键拖动，或按左右方向键转头。固定画面不会旋转。W / A / S / D 只在画面上对应字签亮起时生效。左键点字签走路，点雾圈近看。');
    line(p,'6 打开行囊，滚轮向下或按 Page Down 查看任务物件，向上返回。J 打开手记，用左右方向键翻页。进入游戏后按 F9 可在隔离存档中测试，再按一次恢复正式进度。');
    line(p,'滚轮、＋／－ 可放大与缩小，点倍率立即复位。');
    line(p,'手机拖动画面转身，点字签走路，点雾圈调查。没看到想找的出口或物件？展开右下角场景索引，选择路线即可回到路标前。近看和交谈时不会误走进下一间。');
@@ -687,7 +687,7 @@
  },{passive:false});
  window.addEventListener('resize',schedule);
  view.addEventListener('contextmenu',e=>e.preventDefault());
- let free=null,edgeFrame=0,hintTimer=0,taught=false,motionTimeout=0,settling=false;
+ let hintTimer=0,taught=false,motionTimeout=0,settling=false;
  try{taught=localStorage.getItem('lingfo.look-tip.v1')==='seen'}catch{}
  function teach(){
   if(taught||eng.debug.active)return;
@@ -696,53 +696,48 @@
   hintTimer=setTimeout(()=>{$('mouseLesson').hidden=true},4100);
  }
  function stopLook(){
-  if(free||drag){
-   const id=drag?.id;
-   if(!$room()?.flat&&game.dataset.room===$state().room)eng.setYaw(heading());
-   drag=free=null;
-   if(id!=null&&view.hasPointerCapture(id))view.releasePointerCapture(id);
-   view.classList.remove('dragging','free-look');cancelAnimationFrame(edgeFrame);edgeFrame=0;
-   schedule();
-  }
-  clearTimeout(hintTimer);$('mouseLesson').hidden=true;
- }
- function drift(t){
-  edgeFrame=0;if(!free||!free.edge)return;
-  const delta=Math.min(45,t-free.time);free.time=t;
-  setHeading(heading()+free.edge*delta*.095/zoom);
-  edgeFrame=requestAnimationFrame(drift);
+  const wasDragging=!!drag, id=drag?.id;drag=null;
+  if(id!=null&&view.hasPointerCapture(id))view.releasePointerCapture(id);
+  view.classList.remove('dragging');
+  if(wasDragging&&!$room()?.flat&&game.dataset.room===$state().room)eng.setYaw(heading());
+  pointerLook.release();clearTimeout(hintTimer);$('mouseLesson').hidden=true;schedule();
  }
  const canLook=()=>window.LingfoBoot?.active&&!document.hidden&&!dialog.open&&!access.open&&!travelling&&!overlay?.holdingMap?.()&&!$room()?.flat;
- window.addEventListener('mousedown',e=>{if(e.button===1&&window.LingfoBoot?.active)e.preventDefault()},true);
- window.addEventListener('auxclick',e=>{if(e.button===1&&window.LingfoBoot?.active)e.preventDefault()});
- window.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'||!window.LingfoBoot?.active)return;
-  if(e.button!==1){
-   if(free&&(e.button===2||e.target.closest('button,summary')))stopLook();
-   return;
+ const pointerLook=window.LingfoPointerLook.create({
+  view,doc:document,canStart:canLook,reduced,
+  onStatus(s){
+   const was=view.classList.contains('free-look');
+   view.classList.toggle('free-look',s==='active');view.dataset.look=s;
+   if(s==='unavailable')post('浏览器没有允许居中锁定。仍可按住右键拖动，或用方向键环视。');
+   if(was&&s!=='active'&&!$room()?.flat&&game.dataset.room===$state().room)eng.setYaw(heading());
+   schedule();
+  },
+  onMove(dx,dy){
+   tilt=pan.pitch(tilt,-dy/zoom,view.clientHeight);setHeading(heading()+dx*.135/zoom);
+   settling=true;clearTimeout(motionTimeout);motionTimeout=setTimeout(()=>{settling=false;schedule()},115);
   }
-  e.preventDefault();const on=!!free;stopLook();
-  if(on||!canLook()||!view.contains(e.target))return;
-  view.focus({preventScroll:true});free={x:e.clientX,y:e.clientY,edge:0};
-  view.classList.add('free-look');
- },true);
- window.addEventListener('pointermove',e=>{
-  if(!free||e.pointerType!=='mouse')return;
-  if(!canLook()){stopLook();return}
-  const dx=e.clientX-free.x,dy=e.clientY-free.y;
-  if(!dx&&!dy)return;
-  free.x=e.clientX;free.y=e.clientY;
-  const w=view.clientWidth;
-  // Pan like a camera, with continuous horizontal turning at either screen edge.
-  tilt=pan.pitch(tilt,-dy/zoom,view.clientHeight);setHeading(pan.turn(heading(),-dx*1.6/zoom,w));
-  settling=true;clearTimeout(motionTimeout);motionTimeout=setTimeout(()=>{settling=false;schedule()},130);
-  free.edge=e.clientX<10?-1:e.clientX>w-10?1:0;
-  if(free.edge&&!edgeFrame){free.time=performance.now();edgeFrame=requestAnimationFrame(drift)}
  });
+ window.addEventListener('pointerdown',e=>{
+  if(!window.LingfoBoot?.active||e.pointerType!=='mouse')return;
+  if(e.button===1&&(view.contains(e.target)||pointerLook.busy())){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(drag)stopLook();
+   if(!pointerLook.busy()&&canLook())view.focus({preventScroll:true});
+   pointerLook.toggle();return;
+  }
+  if(pointerLook.busy()){e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+ for(const type of ['mousedown','auxclick','click','contextmenu']){
+  window.addEventListener(type,e=>{
+   if(window.LingfoBoot?.active&&(pointerLook.busy()||e.button===1&&view.contains(e.target))){
+    e.preventDefault();e.stopImmediatePropagation();
+   }
+  },true);
+ }
+ window.addEventListener('mousemove',e=>pointerLook.move(e));
  window.addEventListener('blur',stopLook);
  window.addEventListener('pagehide',stopLook);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLook()});
- document.addEventListener('pointerleave',()=>{if(free)stopLook()});
  const debugButton=btn('测试存档 · 检查 / F9 退出',inspect,'debug-badge');
  debugButton.hidden=true;game.append(debugButton);
  let previousCamera=null;
@@ -786,7 +781,7 @@
   if(!window.LingfoBoot?.active)return;
   if(e.code==='F9'||e.key==='F9'){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)toggleDebug();
-  }else if(e.code==='Escape'&&(free||drag)){e.preventDefault();e.stopImmediatePropagation();stopLook()}
+  }else if(e.code==='Escape'&&(pointerLook.busy()||drag)){e.preventDefault();e.stopImmediatePropagation();stopLook()}
   else if(dialog.open&&dialog.classList.contains('notebook'))journalKey(e);
  },true);
  view.addEventListener('pointerdown',e=>{
@@ -812,7 +807,7 @@
  window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target?.isContentEditable)return;
   if(!window.LingfoBoot?.active||dialog.open||overlay?.holdingMap?.()||e.defaultPrevented||travelling&&!["KeyM","KeyJ","Digit6","KeyI"].includes(e.code))return;
-  if(e.code==='Escape'&&(free||drag)){e.preventDefault();stopLook();return}
+  if(e.code==='Escape'&&(pointerLook.busy()||drag)){e.preventDefault();stopLook();return}
   if(!e.repeat&&overlay?.key?.(e))return;
   if(['Equal','Minus','NumpadAdd','NumpadSubtract','Digit0'].includes(e.code)){e.preventDefault();changeZoom(e.code==='Digit0'?1:zoomAim+(['Equal','NumpadAdd'].includes(e.code)?.25:-.25));return}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){

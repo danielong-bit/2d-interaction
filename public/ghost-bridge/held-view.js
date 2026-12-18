@@ -1,8 +1,8 @@
 (function(root){
  'use strict';
  const NS='http://www.w3.org/2000/svg';
- // Every view uses the same uncropped, transparent source atlas. Last two
- // numbers are the object's height and grip offset in the 320x380 hand rig.
+ // The backpack and hotbar still use the original object atlas. Each held pose
+ // registers its actual wire, handle, neck or cord against the same fingers.
  const regions={
   item_oil_lamp:['gear',152,0,324,618,214,44],
   item_bronze_ruler:['gear',874,5,130,612,259,6],
@@ -24,12 +24,34 @@
   const [,,,w,h]=regions[id];
   return `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${sprite(id,w/2,0,h)}</svg>`;
  }
+ const gripAt=[119,79], handPixel=[189,328], handAngle=31, handSize=.23;
+ // [atlas grip x, atlas grip y, displayed height, rotation about the grasp].
+ // Hanging props stay vertical while rigid tools angle forward-left.
+ const anchors={
+  item_oil_lamp:[313,17,202,0],
+  item_bronze_ruler:[936,100,225,24],
+  item_red_umbrella:[315,697,240,27],
+  item_cat_bell:[941,657,154,0],
+  item_tea:[316,35,125,0],
+  item_lamp_oil:[941,114,136,-4],
+  item_healing_powder:[307,672,114,2],
+  item_herbal_soup:[942,674,154,0]
+ };
+ function pose(id){
+  const [,x,y,w,h]=regions[id]||[], at=anchors[id];
+  if(!at)return null;
+  const [sx,sy,height,angle]=at,k=height/h;
+  return {x:(sx-x)*k,y:(sy-y)*k,width:w*k,height,angle};
+ }
  function grip(){
-  return '<image class="hand-sprite" href="./art/hand-carry.webp" x="22" y="-36" width="378" height="252"/>';
+  return `<g data-mesh="right-hand" transform="translate(${gripAt.join(' ')}) rotate(${handAngle}) scale(${handSize}) translate(${-handPixel[0]} ${-handPixel[1]})"><image class="hand-sprite" href="./art/hand-carry.webp" width="1536" height="1024"/></g>`;
  }
  function carried(id){
-  const [,,,,,height,y]=regions[id],light=id==='item_oil_lamp';
-  return sprite(id,82,y,height)+(light?'<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="82" cy="174" r="66" fill="url(#wick)"/>':'')+grip();
+  const p=pose(id);if(!p)return '';
+  const prop=sprite(id,p.width/2,0,p.height);
+  const light=id==='item_oil_lamp'
+   ?'<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="119" cy="203" r="65" fill="url(#wick)"/>':'';
+  return `${light}<g data-grip="${id}" transform="translate(${gripAt.join(' ')}) rotate(${p.angle}) translate(${-p.x} ${-p.y})">${prop}</g>${grip()}`;
  }
  function attach({doc,eng}){
   const game=doc?.getElementById('game'),sheet=doc?.getElementById('panel'),close=doc?.getElementById('close');
@@ -120,5 +142,5 @@
   sync();
   return {reset,thumbnail,begin,attachFingers,lower,sync,select,isMap:()=>activeMap};
  }
- root.LingfoHeld={attach,regions,cover:()=>full('cover')};
+ root.LingfoHeld={attach,regions,pose,cover:()=>full('cover')};
 })(typeof globalThis==='object'?globalThis:this);

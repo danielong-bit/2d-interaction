@@ -1,0 +1,11 @@
+/* The idle 360° sign describes availability. The real lock indicator is centered in the view. */
+.view.free-look{cursor:none}
+.view.free-look .look-sign{top:50%;width:22px;height:22px;display:grid;place-items:center;opacity:.8;border:1px solid #e7d4ac9c;border-radius:50%;background:#1b131122;box-shadow:0 1px 8px #140b06a0}
+.view.free-look .look-sign>svg,.view.free-look .look-sign>span{display:none}
+.view.free-look .look-sign::before{content:"";width:3px;height:3px;background:#f3e2bc;border-radius:50%;box-shadow:0 0 4px #21180d}
+.view.free-look .look-on{display:block;position:absolute;bottom:auto;filter:none;top:calc(50% + 18px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;color:#e9d8b8}
+.view.free-look .marker{cursor:none}
+
+/* The revised sleeve rises from the lower-right; the item rests under the fingers. */
+.world-grip[data-pose=raised]{transform-origin:37.2% 20.8%;transform:translate3d(0,0,0)}
+#game.packing .world-grip[data-pose=raised]{transform:translate3d(18%,112%,0) rotate(9deg)}

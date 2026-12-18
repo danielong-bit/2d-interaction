@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./ritual-visuals.css">
 <link rel="stylesheet" href="./pov.css">
 <link rel="stylesheet" href="./ledger.css">
+<link rel="stylesheet" href="./look-grip.css?v=20261218-grip1">
 <link rel="preload" as="image" href="./art/hand-carry.webp">
 <link rel="preload" as="image" href="./art/hand-paper.webp">
 <link rel="preload" as="image" href="./art/field-bag.webp">
@@ -26,14 +27,15 @@
 <script defer src="./acts/late.js"></script>
 <script defer src="./game-core.js"></script>
 <script defer src="./title-screen.js"></script>
-<script defer src="./held-view.js"></script>
+<script defer src="./held-view.js?v=20261218-grip1"></script>
 <script defer src="./overlay.js"></script>
 <script defer src="./ritual-visuals.js"></script>
-<script defer src="./game-ui.js"></script>
+<script defer src="./pointer-look.js?v=20261218-grip1"></script>
+<script defer src="./game-ui.js?v=20261218-grip1"></script>
 </head>
 <body>
 <main id="game" class="game" aria-label="明灯传·极乐之梦">
- <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野，中键切换环视，按 WASD 走向画面中亮起的对应字签">
+ <section id="view" class="view" tabindex="0" aria-label="游戏场景，可用鼠标右键或触屏拖动视野，中键居中锁定环视，按 WASD 走向画面中亮起的对应字签">
   <img id="sceneArt" class="still" alt="" decoding="async" draggable="false">
   <canvas id="panorama" class="pano" aria-hidden="true" hidden></canvas>
   <div class="air" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div><div class="veil" aria-hidden="true"></div>
