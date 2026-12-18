@@ -48,3 +48,15 @@ test('held pose anchors are inside each item crop; hanging items stay vertical',
  assert.equal(held.pose('item_oil_lamp').angle,0);assert.equal(held.pose('item_cat_bell').angle,0);
  assert.ok(held.pose('item_red_umbrella').angle>0);assert.equal(held.pose('item_music_box'),null);
 });
+test('four distinct references map to real prop contacts rather than recoloring one hand',()=>{
+ const held=vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../public/ghost-bridge/held-view.js'),'utf8')+'; LingfoHeld');
+ const get=id=>held.handProfiles[held.pose(id).profile];
+ assert.notEqual(get('item_oil_lamp').source,get('item_red_umbrella').source);
+ assert.equal(get('item_oil_lamp').mirror,false);assert.ok(get('item_red_umbrella').mirror);
+ const key=['item_lamp_oil','item_cat_bell','item_oil_lamp','item_red_umbrella'];
+ assert.deepEqual(key.map(id=>get(id).source),key.map((_,i)=>'lin-grip-'+(i+1)+'.webp'));
+ const art=require('node:path').join(__dirname,'../public/ghost-bridge/art');
+ for(const id of key)assert.ok(fs.statSync(require('node:path').join(art,get(id).source)).size>10000);
+ assert.notEqual(held.pose('item_cat_bell').profile,held.pose('item_lamp_oil').profile);
+ for(const p of Object.values(held.handProfiles))assert.ok(p.contact[0]<p.w&&p.contact[1]<p.h);
+});

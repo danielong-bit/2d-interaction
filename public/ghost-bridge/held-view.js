@@ -24,34 +24,43 @@
   const [,,,w,h]=regions[id];
   return `<svg aria-hidden="true" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${sprite(id,w/2,0,h)}</svg>`;
  }
- const gripAt=[119,79], handPixel=[189,328], handAngle=31, handSize=.23;
- // [atlas grip x, atlas grip y, displayed height, rotation about the grasp].
- // Hanging props stay vertical while rigid tools angle forward-left.
+ // Each original reference is kept separate. Mirror the left-origin photos
+ // to bring the right forearm from the lower-right with the fingertips inward.
+ const handProfiles={
+  hook:{source:'lin-grip-3.webp',target:[116,85],contact:[232,403],angle:24,scale:.214,mirror:false,w:1536,h:1024},
+  pinch:{source:'lin-grip-2.webp',target:[119,84],contact:[947,177],angle:-3,scale:.209,mirror:true,w:1024,h:1536},
+  wrap:{source:'lin-grip-4.webp',target:[125,98],contact:[859,289],angle:1,scale:.217,mirror:true,w:1024,h:1536},
+  vessel:{source:'lin-grip-1.webp',target:[127,107],contact:[190,326],angle:24,scale:.202,mirror:false,w:1536,h:1024}
+ };
+ // [atlas grip x, atlas grip y, displayed height, angle about the grasp, hand profile].
  const anchors={
-  item_oil_lamp:[313,17,202,0],
-  item_bronze_ruler:[936,100,225,24],
-  item_red_umbrella:[315,697,240,27],
-  item_cat_bell:[941,657,154,0],
-  item_tea:[316,35,125,0],
-  item_lamp_oil:[941,114,136,-4],
-  item_healing_powder:[307,672,114,2],
-  item_herbal_soup:[942,674,154,0]
+  item_oil_lamp:[313,18,202,0,'hook'],
+  item_bronze_ruler:[936,124,225,19,'wrap'],
+  item_red_umbrella:[315,701,240,21,'wrap'],
+  item_cat_bell:[941,654,154,0,'pinch'],
+  item_tea:[316,33,125,0,'pinch'],
+  item_lamp_oil:[941,149,136,-4,'vessel'],
+  item_healing_powder:[307,663,114,2,'pinch'],
+  item_herbal_soup:[942,674,154,0,'hook']
  };
  function pose(id){
   const [,x,y,w,h]=regions[id]||[], at=anchors[id];
   if(!at)return null;
-  const [sx,sy,height,angle]=at,k=height/h;
-  return {x:(sx-x)*k,y:(sy-y)*k,width:w*k,height,angle};
+  const [sx,sy,height,angle,profile]=at,k=height/h;
+  return {x:(sx-x)*k,y:(sy-y)*k,width:w*k,height,angle,profile};
  }
- function grip(){
-  return `<g data-mesh="right-hand" transform="translate(${gripAt.join(' ')}) rotate(${handAngle}) scale(${handSize}) translate(${-handPixel[0]} ${-handPixel[1]})"><image class="hand-sprite" href="./art/hand-carry.webp" width="1536" height="1024"/></g>`;
+ function grip(profile){
+  const pose=handProfiles[profile];
+  const {source,target,contact,angle,scale,mirror,w,h}=pose;
+  return `<g data-mesh="right-hand" data-grip-profile="${profile}" transform="translate(${target.join(' ')}) rotate(${angle}) scale(${mirror?-scale:scale} ${scale}) translate(${-contact[0]} ${-contact[1]})"><image class="hand-sprite" href="./art/${source}" width="${w}" height="${h}"/></g>`;
  }
  function carried(id){
   const p=pose(id);if(!p)return '';
+  const {target}=handProfiles[p.profile];
   const prop=sprite(id,p.width/2,0,p.height);
   const light=id==='item_oil_lamp'
-   ?'<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="119" cy="203" r="65" fill="url(#wick)"/>':'';
-  return `${light}<g data-grip="${id}" transform="translate(${gripAt.join(' ')}) rotate(${p.angle}) translate(${-p.x} ${-p.y})">${prop}</g>${grip()}`;
+   ?`<defs><radialGradient id="wick"><stop stop-color="#fff1b2" stop-opacity=".36"/><stop offset="1" stop-color="#ffa352" stop-opacity="0"/></radialGradient></defs><circle class="held-flame" cx="${target[0]}" cy="${target[1]+124}" r="65" fill="url(#wick)"/>`:'';
+  return `${light}<g data-grip="${id}" transform="translate(${target.join(' ')}) rotate(${p.angle}) translate(${-p.x} ${-p.y})">${prop}</g>${grip(p.profile)}`;
  }
  function attach({doc,eng}){
   const game=doc?.getElementById('game'),sheet=doc?.getElementById('panel'),close=doc?.getElementById('close');
@@ -142,5 +151,5 @@
   sync();
   return {reset,thumbnail,begin,attachFingers,lower,sync,select,isMap:()=>activeMap};
  }
- root.LingfoHeld={attach,regions,pose,cover:()=>full('cover')};
+ root.LingfoHeld={attach,regions,pose,handProfiles,cover:()=>full('cover')};
 })(typeof globalThis==='object'?globalThis:this);
