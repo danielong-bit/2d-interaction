@@ -13,7 +13,7 @@
   const response=(ok,message='',dialog)=>({ok,message,...(dialog?{dialog}:{})});
   const chapters=root.LingfoActs||[];
   const nodes=chapters.flatMap(c=>c.nodes||[]).map(n=>{
-    const extra=[...(root.LingfoTraces?.actions[n.id]||[]),...(root.LingfoWorkshop?.actions[n.id]||[])];
+    const extra=[...(root.LingfoTraces?.actions[n.id]||[]),...(root.LingfoWorkshop?.actions[n.id]||[]),...(root.LingfoStoryThread?.actions[n.id]||[])];
     const camera=root.LingfoTownGuide?.mode(n.id);
     return [n.id,camera||extra.length?{...n,...(camera?{camera,flat:camera==='fixed'}:{}),actions:[...(n.actions||[]),...extra]}:n];
   });
@@ -22,7 +22,7 @@
     endings:Object.assign({},...chapters.map(c=>c.endings||{}))};
   function fresh(){
     return {room:'gate',act:1,yaw:data.nodes.gate?.yaw??180,vision:false,yang:86,sanity:90,hp:100,trust:0,
-      items:{item_oil_lamp:1},used:{},hotbar:['item_oil_lamp',null,null,null,null],flags:{},memories:{},seen:{},visited:{gate:true},visits:{gate:1},equipped:'item_oil_lamp',
+      items:{item_oil_lamp:1},used:{},hotbar:['item_oil_lamp',null,null,null,null],flags:{gate_tied:true},memories:{},seen:{},visited:{gate:true},visits:{gate:1},equipped:'item_oil_lamp',
       ending:null,sound:false,lastCat:0,age:0,shownIntro:false};
   }
   function sanitize(raw){
@@ -53,6 +53,8 @@
       s.equipped=s.items[p.equipped]&&sacred.includes(p.equipped)?p.equipped:s.equipped;
       s.ending=endingNames.includes(p.ending)?p.ending:null;
       s.visited[s.room]=true;
+      // Old v1 saves had no cord. Never send an existing town visit back to the prologue.
+      if(s.act>1||s.flags.gate_unbound||Object.keys(s.visited).some(id=>id!=='gate'&&owns(data.nodes,id)))delete s.flags.gate_tied;
     }catch{}
     return s;
   }
@@ -113,6 +115,34 @@
       if(token)s.seen[token]=true;
       save();return e.notice||'';
     }
+    // All entry points (scene, index, keys, and the optional hints) use the same exit needs.
+    function finishArrivalFilm(){
+      if(s.room!=='gate'||!s.flags.gate_tied||s.flags.gate_keeper_gone)return false;
+      s.flags.gate_keeper_gone=true;save();return true;
+    }
+    function arrival(move){
+      const f=s.flags;
+      if(s.ending||s.room!=='gate'||!f.gate_tied)return response(false,'横闩已落。');
+      switch(move){
+        case 'ask':f.gate_asked=true;break;
+        case 'ticket':f.gate_ticket=true;break;
+        case 'stone':f.gate_stone=true;break;
+        case 'turn':
+          if(!f.gate_ticket&&!f.gate_stone)return response(false,'纸背粘紧了。凳上的旧票也有这样的缺口，墙根还有一小段线。');
+          f.gate_back=true;break;
+        case 'free':
+          if(!f.gate_back)return response(false,'线结藏在纸背。');
+          f.gate_free=true;break;
+        case 'name':return response(false,'刚碰到名字，那根线就勒住了我的手。我赶紧缩了回来。');
+        case 'return':
+          if(!f.gate_free)return response(false,'线头还穿在「名」字里。轻轻挑起来试试。');
+          delete f.gate_tied;
+          f.gate_unbound=true;s.act=Math.max(2,s.act);
+          break;
+        default:return response(false,'');
+      }
+      save();return response(true);
+    }
     function go(to){
       if(s.ending)return response(false,'本周目已结束，可以重新入镇。');
       const destination=room()?.exits?.find(x=>x.to===to&&allow(x.need));
@@ -142,6 +172,22 @@
         const msg=effect(a.effect,a.repeat?undefined:a.id);
         if(!a.effect){s.seen[a.id]=true;save();}
         return response(true,msg,a.text||a.art?{...a,completed:!!a.effect&&!a.repeat}:undefined);
+      }
+      if(a.id==='geng'&&s.flags.gate_unbound){
+        const text=s.flags.ledger_read?'他看见那张残页，拿锣挡住了雨。「林家门廊朝河。进喜堂前，先想想，谁在等你开口？」':
+          '「喜宴？」老耿把锣翻过来给我看，里面绷着一根跟门口一样的红线。「去北口右边那条巷子。斜着提灯，直照可什么也看不见。」';
+        return response(true,'',{...a,text});
+      }
+      if(a.id==='paper_master'){
+        const text=s.seen.paper_touch_work_lock?'他把账本平放，终于露出喉头那道红印。「你找到底单了。空着的那一栏，我不敢填。你呢？」':
+          s.flags.gate_unbound&&!s.flags.ledger_read?'他盯着我指上的勒痕。「迎客？谁这么告诉你的？沿牌坊右边进暗巷，灯低些，你会认出自己的姓。」':a.text;
+        return response(true,'',{...a,text});
+      }
+      if(a.id==='bridge_bride'){
+        const text=s.flags.seal_2?'她把脚从红鞋里抽出来。水上终于只剩她一个人的倒影。「这回，让我自己走吧。」':
+          s.flags.bride_heard?'「还叫得出我的名字吗？」她往桥边挪了半步。这回水下的影子停住，等她先走。':
+          s.flags.bride_lantern_hint?'她坐在石栏上，轻轻踢了踢鞋尖。「白灯亮过了吗？我在这儿瞧不见那头。」':a.text;
+        return response(true,'',{...a,text});
       }
       return response(true,'',a.paperNpc?{...a,text:a.lines.find(l=>allow(l.need))?.text||a.text}:a);
     }
@@ -231,7 +277,7 @@
       const now=Date.now()/1000,elapsed=now-s.lastCat;
       if(elapsed<cats)return response(false,`玄猫甩甩尾巴。再等 ${Math.ceil(cats-elapsed)} 秒。`);
       s.lastCat=now;adjust(s.equipped==='item_cat_bell'?17:11,18,5);
-      const goal=room()?.cat||[
+      const goal=s.flags.gate_tied?'玄猫没去抓晃动的红线。它在凳上扒了两下，又闻了闻墙根。':room()?.cat||[
         '猫瞳映出墙上的三处暖痕。那不是阳光。',
         '黑猫闻了闻旧纸，脚下转向一座仍留着家人气味的老宅。',
         '它在铁门前停住，听校墙后两只空茶盏碰响。',
@@ -240,7 +286,7 @@
       ][clamp(s.act-1,0,4)];
       save();return response(true,goal);
     }
-    return {get state(){return s},get codex(){return codex},data,room,allow,go,interact,choose,answer,
+    return {get state(){return s},get codex(){return codex},data,room,allow,go,arrival,finishArrivalFilm,interact,choose,answer,
       flush,
       solveMusic(notes){
         if(s.ending||!s.items.item_music_box)return response(false,'还没有取得八音盒。');
@@ -286,6 +332,7 @@
     jump(id){
       if(!sandbox||!owns(data.nodes,id))return false;
       const s=sandbox.state;
+      if(id!=='gate')delete s.flags.gate_tied;
       s.room=id;s.ending=null;s.yaw=data.nodes[id].yaw??180;s.visited[id]=true;s.visits[id]=(s.visits[id]||0)+1;
       sandbox.save();return true;
     },

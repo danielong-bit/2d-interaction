@@ -1,0 +1,146 @@
+/* The arrival cut is a local layered CG, with practical, diegetic controls. */
+.rc-film[data-film=intro]{background:#070c0e;isolation:isolate}
+.rc-film[data-film=intro].is-handoff{background:transparent}
+.rc-film[data-film=intro] .rc-shot-art{filter:brightness(.87) saturate(.74)}
+.rc-film[data-film=intro] .rc-shot{animation:boarding-cut .42s ease both}
+.rc-film[data-film=intro] .rc-shade{background:linear-gradient(#070b0fc4,transparent 15%,transparent 68%,#070a0df2 99%),radial-gradient(ellipse at 51% 46%,transparent 39%,#080a11b8 99%)}
+.rc-film[data-film=intro] .rc-weather{opacity:.21;mask-image:linear-gradient(transparent 10%,#000 29%,#000 60%,transparent 86%)}
+.rc-film[data-film=intro] [data-shot=lin] .rc-shot-art{object-fit:cover;object-position:38% 52%;filter:saturate(.68) brightness(.8);animation:boarding-tremor 3.8s ease both}
+.rc-seated-lin{position:absolute;z-index:1;height:125%;left:47%;bottom:-48%;object-fit:contain;transform:translateX(-39%) rotate(-2deg);filter:brightness(.83) saturate(.60) drop-shadow(-10px 9px 17px #05090ae0);mask-image:linear-gradient(#000 73%,transparent 100%);animation:boarding-breath 3.8s ease-in-out both}
+.rc-seat-back{position:absolute;z-index:2;inset:56% 71% -8% -8%;border-radius:25% 34% 4% 0;transform:rotate(7deg);background:linear-gradient(127deg,#645745 0%,#2a2b29 3%,#101819 9%,#080b0d 70%);box-shadow:0 0 42px #040908;opacity:.94}
+.rc-film[data-film=intro] [data-shot=bus] .rc-shot-art{object-position:47% 48%;filter:brightness(.60) grayscale(.24);animation:none}
+.rc-approach-bus{position:absolute;height:68%;left:25%;bottom:-1%;filter:brightness(.94) saturate(.72) drop-shadow(0 5px 10px #05090a);transform-origin:50% 81%;z-index:1;animation:boarding-bus var(--shot-time) cubic-bezier(.43,.06,.24,.99) both}
+.rc-bus-wash{position:absolute;inset:50% 0 0;background:radial-gradient(ellipse at 36% 67%,#eed1a24a,transparent 33%),radial-gradient(ellipse at 56% 69%,#dcae7a5e,transparent 48%);mix-blend-mode:screen;animation:boarding-wash var(--shot-time) both}
+[data-shot=watcher] .rc-shot-art{transform-origin:71% 54%;animation:boarding-tremor var(--shot-time) both}
+.rc-keeper{position:absolute;z-index:1;pointer-events:none;height:76%;bottom:4%;left:57%;filter:saturate(.65) brightness(.93) drop-shadow(1px 6px 5px #080a0bc0);transform-origin:50% 87%}
+[data-shot=watcher] .rc-keeper{left:58%;bottom:11%;height:56%;animation:boarding-watcher var(--shot-time) ease-out both}
+.rc-bus-glass{position:absolute;z-index:2;inset:-6% -4% -1%;border:clamp(16px,4.9vw,86px) solid #0b0d0d;border-radius:15% 19% 29% 13%;transform:perspective(880px) rotateY(-11deg);background:linear-gradient(121deg,#25495038,transparent 32%,#5f8a9336 57%,transparent 79%),repeating-linear-gradient(100deg,transparent 0 46px,#a4b5b817 48px,transparent 49px 79px);box-shadow:0 0 0 14vmax #080a0b inset,0 0 0 6vmax #070809;animation:boarding-glass var(--shot-time) ease-out both}
+.rc-film[data-film=intro] [data-shot=aisle] .rc-shot-art{object-position:59% 67%;filter:saturate(.57) brightness(.82);transform-origin:70% 62%;animation:boarding-aisle var(--shot-time) linear both}
+.rc-aisle-rail{position:absolute;z-index:1;inset:-15% 12% -24% 77%;width:12px;border-radius:100px;background:linear-gradient(90deg,#141514,#736044 36%,#252621 72%,#0a0c0c);box-shadow:0 0 13px #080909;transform:rotate(9deg);animation:boarding-rail var(--shot-time) ease both}
+.rc-aisle-near{position:absolute;z-index:1;inset:55% -20% -25% 53%;background:#101716;box-shadow:inset 0 8px 9px #514737,0 0 17px #07070a;border-radius:17%;transform:rotate(-12deg);animation:boarding-seat-pass var(--shot-time) ease-in both}
+.rc-rail-hand{position:absolute;z-index:2;left:67%;top:39%;width:min(66vw,112vh);filter:brightness(.62) saturate(.7);animation:boarding-grab var(--shot-time) both}
+.rc-film[data-film=intro] [data-shot=step] .rc-shot-art{object-position:53% 57%;transform-origin:56% 72%;animation:boarding-descend var(--shot-time) linear both}
+[data-shot=step] .rc-keeper{height:49%;left:59%;bottom:16%;animation:boarding-out-person var(--shot-time) linear both}
+.rc-step-frame{position:absolute;z-index:2;inset:-12% 22% -14%;border:clamp(25px,6vw,117px) solid #0e1314;border-radius:9% 7% 4% 6%;box-shadow:inset 0 0 23px #040608,0 0 0 35vmax #0a0d0d;animation:boarding-doorframe var(--shot-time) both;transform-origin:50% 64%}
+.rc-step-riser{position:absolute;z-index:2;inset:57% 0 -9%;clip-path:polygon(35% 0,64% 0,86% 100%,12% 100%);background:repeating-linear-gradient(180deg,#766755 0 3px,#34312c 4px,#101315 11px,#1d2422 35px,#111718 64px);animation:boarding-risers var(--shot-time) both}
+.rc-film[data-film=intro] [data-shot=welcome] .rc-shot-art{object-position:59% 50%;filter:saturate(.66) brightness(.65);animation:boarding-close var(--shot-time) both}
+[data-shot=welcome] .rc-keeper{height:145%;left:47%;bottom:-55%;filter:brightness(1.17) saturate(.77) drop-shadow(1px 5px 9px #090e0c);animation:boarding-laugh var(--shot-time) both}
+.rc-welcome-haze{position:absolute;z-index:2;inset:0;pointer-events:none;background:radial-gradient(ellipse at 66% 53%,transparent 16%,#08090a50 57%,#09101291);mix-blend-mode:multiply}
+[data-shot=gate] .rc-keeper{height:54%;left:53%;bottom:7%;animation:boarding-vanish var(--shot-time) cubic-bezier(.3,0,.45,1) both}
+.rc-film[data-film=intro] .is-handoff,.rc-film[data-film=intro].is-handoff .rc-shade{background:linear-gradient(0deg,#070b0caa,transparent 32%)}
+.rc-film[data-film=intro] .rc-caption{bottom:max(91px,12dvh);width:min(780px,91vw);font-family:var(--serif);font-weight:550;letter-spacing:.085em;text-shadow:0 1px 5px #000,0 3px 24px #000;padding:.34em 0}
+.rc-film[data-film=intro] .rc-caption[data-mode=thought]{color:#dbc6a6;font-style:italic}
+.rc-film[data-film=intro] .rc-caption[data-mode=thought] .rc-words::before{content:'「'}
+.rc-film[data-film=intro] .rc-caption[data-mode=thought] .rc-words::after{content:'」'}
+.rc-said{display:block;color:#c89370;font-size:.66em;letter-spacing:.29em;margin-bottom:.25em}
+.rc-said:empty{display:none}
+.rc-film[data-film=intro] .rc-controls{gap:0;width:min(610px,97vw);line-height:1.1}
+.rc-film[data-film=intro] .rc-controls button{background:#100e0dbc;border:0;border-radius:0;color:#ead6b7;min-height:44px;border-bottom:1px solid #8a644758;padding-inline:clamp(5px,1.2vw,15px)}
+.rc-film[data-film=intro] .rc-controls button:hover,.rc-film[data-film=intro] .rc-controls button:focus-visible{color:#fff0d7;background:#3c2e21;outline:1px solid #bc9a76;outline-offset:-3px}
+.rc-film[data-film=intro] .intro-skip{color:#dabb9b}
+.rc-film[data-film=intro] .rc-count{color:#b4a695;width:auto;margin:0 4px}
+@keyframes boarding-cut{from{opacity:.38}to{opacity:1}}
+@keyframes boarding-breath{0%{transform:translateX(-39%) rotate(-2deg) scale(.985)}60%,100%{transform:translateX(-39%) rotate(-.5deg) scale(1)}}
+@keyframes boarding-tremor{from{transform:scale(1.06) translateX(-1.2%)}to{transform:scale(1.13) translateX(.3%)}}
+@keyframes boarding-bus{0%{transform:translate(-20%,-25%) scale(.18);opacity:.51}86%{transform:translate(0,0) scale(.81);opacity:1}100%{transform:translate(1%,.4%) scale(.84)}}
+@keyframes boarding-wash{from{opacity:.05}85%{opacity:1}to{opacity:.86}}
+@keyframes boarding-watcher{from{transform:translate(3%,3%) scale(.91)}to{transform:translate(-3%,0) scale(1.02)}}
+@keyframes boarding-glass{from{translate:0 1%}to{translate:-2% 0}}
+@keyframes boarding-aisle{
+ 0%{transform:scale(1.03) translate(-2%,11%) rotate(-2deg)}
+ 26%{transform:scale(1.15) translate(0,0) rotate(.8deg)}
+ 43%{transform:scale(1.25) translate(-1.2%,1.5%) rotate(-.9deg)}
+ 62%{transform:scale(1.38) translate(0,-1%) rotate(.5deg)}
+ 79%{transform:scale(1.54) translate(-2%,1%) rotate(-.7deg)}
+ 100%{transform:scale(1.73) translate(-5%,0) rotate(.3deg)}
+}
+@keyframes boarding-rail{0%{transform:translateX(12vw) rotate(12deg)}70%{transform:translateX(0) rotate(8deg)}100%{transform:translateX(-23vw) rotate(-6deg)}}
+@keyframes boarding-seat-pass{from{translate:-6% -2%}to{translate:115% 37%}}
+@keyframes boarding-grab{0%,36%{translate:84% 38%;opacity:0}56%,76%{translate:-4% 0;opacity:1}100%{translate:-12% 78%;opacity:0}}
+@keyframes boarding-descend{
+ 0%{transform:scale(1.16) translate(1%,-11%) rotate(-1deg)}
+ 23%{transform:scale(1.19) translate(0,-8%) rotate(1.3deg)}
+ 43%{transform:scale(1.22) translate(-.5%,-5%) rotate(-1.1deg)}
+ 69%{transform:scale(1.18) translate(.8%,-1%) rotate(1.3deg)}
+ 86%{transform:scale(1.10) translate(0,1%) rotate(-.8deg)}
+ 100%{transform:scale(1.075) translateY(0) rotate(0)}
+}
+@keyframes boarding-doorframe{from{transform:scale(.78) translateY(9%)}to{transform:scale(3.16) translateY(-10%);opacity:0}}
+@keyframes boarding-risers{0%{transform:translateY(2%) scale(.85)}30%{transform:translateY(28%) scale(1)}60%{transform:translateY(64%) scale(1.15)}100%{transform:translateY(111%) scale(1.22)}}
+@keyframes boarding-out-person{from{transform:translateY(-7%) scale(.75)}to{transform:translateY(3%) scale(.97)}}
+@keyframes boarding-close{from{transform:scale(1.08)}to{transform:scale(1.15)}}
+@keyframes boarding-laugh{0%,40%{transform:rotate(-2deg) scale(.99)}42%,50%,57%{transform:rotate(-3deg) translateY(-.6%) scale(1.013)}45%,54%,60%{transform:rotate(-1deg) translateY(.6%) scale(1.008)}72%{transform:rotate(-2deg) scale(1.01)}to{transform:rotate(0) scale(1)}}
+@keyframes boarding-vanish{
+ 0%{transform:translate(0,0) scale(.95) rotateY(0);opacity:1}
+ 19%{transform:translate(-4%,-3%) scale(.91) rotateY(69deg);opacity:.99}
+ 35%{transform:translate(-14%,1%) scale(.80) rotateY(18deg);opacity:.93}
+ 53%{transform:translate(-27%,4%) scale(.66);opacity:.78}
+ 72%{transform:translate(-44%,8%) scale(.49);opacity:.49}
+ 92%,100%{transform:translate(-63%,12%) scale(.31);opacity:0}
+}
+@media(max-width:720px){
+ .rc-seated-lin{height:106%;left:44%;bottom:-35%}
+ .rc-approach-bus{left:0;height:63%;bottom:11%}
+ [data-shot=welcome] .rc-keeper{left:24%}
+ [data-shot=watcher] .rc-keeper,[data-shot=gate] .rc-keeper{left:41%}
+ [data-shot=step] .rc-keeper{left:47%}
+}
+@media(max-width:430px){.rc-film[data-film=intro] .rc-count{width:100%;text-align:center;line-height:1.4}.rc-film[data-film=intro] .rc-controls button{font-size:12px}.rc-film[data-film=intro] .rc-caption{bottom:92px}}
+@media(max-height:480px){.rc-film[data-film=intro] .rc-caption{bottom:54px}.rc-film[data-film=intro] .rc-count{display:none}.rc-film[data-film=intro] .rc-controls button{min-height:39px}}
+@media(prefers-reduced-motion:reduce){
+ [data-shot=gate] .rc-keeper{opacity:0}
+ [data-shot=step] .rc-step-frame{transform:scale(1.4)}
+ .rc-rail-hand{opacity:0}
+}
+
+/* The rain-wet threshold uses the same material vocabulary as the shots. */
+#game.at-take .at-figure,#game.at-take .at-tracks{visibility:hidden!important}
+#game.at-bound .stats{display:none}
+#game.at-bound #nearbyGuide{background:#110e0b96;border-color:#7a5e4473;box-shadow:0 4px 14px #05070993}
+#game.at-bound #nearbyGuide .near-help{letter-spacing:.06em;color:#dccab1}
+#game.at-bound .markers [data-arrival] b{background:#0e1010dc;border:0;border-bottom:1px solid #b097725d;border-radius:1px;color:#e9d9bd;box-shadow:none;text-shadow:0 1px 3px #050908}
+#game.at-bound .markers [data-arrival]:is(:hover,:focus-visible) b{background:#292019;color:#ffebca;border-color:#cfad81}
+#game.at-bound .markers .at-tracks b{bottom:auto;top:calc(100% + 7px)}
+#game.at-bound .markers [data-arrival].at-tracks i{visibility:visible}
+.at-bound [data-arrival=keeper]:not(.at-tracks) .at-figure::before,.at-keeper .at-figure::before{inset:0;background:url('./art/boarding-keeper.svg') center bottom / contain no-repeat;transform:none;filter:brightness(.96) saturate(.71);mask-image:none}
+.at-bound [data-arrival=keeper]:not(.at-tracks) .at-figure::after,.at-keeper .at-figure::after{display:none}
+.at-keeper:not(.tracks) .at-figure{height:128%;width:52%;left:65%;bottom:-27%;filter:brightness(1.13) saturate(.79);pointer-events:none}
+.at-keeper.tracks:before{background-position:60% 77%;background-size:153%;filter:brightness(.72)}
+.at-keeper.tracks:after{content:'';position:absolute;width:28%;height:13%;left:58%;top:61%;background:repeating-radial-gradient(ellipse,#747f7967 0 1px,transparent 2px 9px);mask-image:radial-gradient(#000,transparent 67%);animation:boarding-ring 1.5s linear infinite}
+@keyframes boarding-ring{from{transform:scale(.72);opacity:.5}to{transform:scale(1.16);opacity:.77}}
+#panel.at-open{width:min(960px,96vw);border:1px solid #a484605c;background:#110f0b;box-shadow:0 36px 120px #000d}
+#panel.at-open .sheet{background:linear-gradient(117deg,#221915,#151411 44%,#141311 82%);border:0}
+#panel.at-open .sheet-head{background:transparent;border-bottom:1px solid #87644560;padding:13px clamp(13px,3vw,30px)}
+#panel.at-open .sheet-head h2{letter-spacing:.075em;color:#eddbc1;font-weight:650}
+#panel.at-open .sheet-head .kicker{color:#bd9b77}
+#panel.at-open .sheet-head .close{border:0;background:#5b2b245c;color:#ddaf93;border-radius:1px;box-shadow:inset 0 0 0 1px #99644b4b}
+#panel.at-open .at-table{height:clamp(225px,49dvh,446px);box-shadow:inset 0 -33px 43px #090907a6}
+#panel.at-open .at-line{font-size:clamp(15px,1.7vw,20px);letter-spacing:.035em;text-wrap:pretty;color:#eedcc3}
+#panel.at-open .at-line[data-inner=true]{border-left:1px solid #ba90675d;padding:2px 0 2px clamp(11px,2vw,26px);margin:12px 5.5%;color:#e4cbb1;font-style:italic}
+#panel.at-open .at-line[data-inner=true]::before{content:'小盏　';color:#ad8b70;font-size:.78em;font-style:normal;letter-spacing:.15em}
+.at-whisper{position:absolute;z-index:3;left:50%;bottom:8px;margin:0;width:min(92%,565px);transform:translateX(-50%);text-align:center;text-shadow:0 1px 8px #000,0 1px 3px #000;color:#efd6af;letter-spacing:.05em;font:italic clamp(13px,1.7vw,16px)/1.4 var(--serif);pointer-events:none;animation:boarding-cut .7s both}
+.at-choices{justify-content:flex-start;padding-inline:5.5%;gap:7px 12px}
+.at-choices .at-btn{border:0;border-bottom:1px solid #aa674d91;background:linear-gradient(180deg,transparent,#68362450);color:#ead5b8;border-radius:0;padding:5px 13px}
+.at-choices .at-btn.quiet{border-color:#61483953;background:transparent;color:#bba387}
+.at-choices .at-btn:hover,.at-choices .at-btn:focus-visible{background:#5e342666;filter:none}
+#status.inner-voice.live{display:block;border:0;border-bottom:1px solid #a788614d;border-radius:1px;background:linear-gradient(90deg,transparent,#100f0ded 14%,#100f0ded 86%,transparent);box-shadow:none;color:#f0d6ad;max-width:min(86vw,620px);font:italic clamp(14px,1.7vw,19px)/1.54 var(--serif);padding:9px 16px;text-shadow:0 2px 7px #000;text-wrap:pretty}
+@media(max-width:540px){#panel.at-open .at-table{height:clamp(223px,39dvh,380px)}.at-whisper{bottom:6px}.at-choices .at-btn{font-size:14px;padding-inline:8px}}
+@media(max-height:510px) and (orientation:landscape){#panel.at-open .at-table{height:max(208px,67dvh)}#panel.at-open .at-line[data-inner=true]{margin-block:4px}.at-choices .at-btn{min-height:36px;padding-inline:8px}.at-whisper{bottom:4px}}
+@media(prefers-reduced-motion:reduce){.at-whisper,.at-keeper.tracks:after{animation:none}}
+[data-shot=welcome] .rc-keeper.rc-grin{animation:boarding-laugh var(--shot-time) both,boarding-grin var(--shot-time) both}
+@keyframes boarding-grin{0%,35%{opacity:0}42%,53%{opacity:1}65%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){[data-shot=welcome] .rc-keeper.rc-grin{opacity:0}}
+
+/* Echo the stamped ticket in the title and in the first scene's small HUD. */
+.cinema-content .cinema-options{width:min(100%,294px);gap:5px}
+.cinema-content .cinema-option{border:0;border-bottom:1px solid #bea58761;border-radius:0;background:linear-gradient(105deg,#170f0de0,#271916c2 67%,transparent);min-height:46px;padding-inline:12px 30px}
+.cinema-content .cinema-option.main{background:linear-gradient(105deg,#61332ade 0%,#3a241db0 65%,transparent);border-color:#c2805c99}
+.cinema-content .cinema-option::after{content:'';position:absolute;right:13px;top:calc(50% - 5px);width:8px;height:8px;border:1px solid #bc967265;border-radius:50%;box-shadow:0 0 0 2px #110d0a52 inset}
+.cinema-content .cinema-option:hover:not(:disabled){background:linear-gradient(105deg,#683a2be8,#433020b0 70%,transparent)}
+#game.at-bound .immersive-hud>.folio-hot{filter:saturate(.60) brightness(.85)}
+#game.at-bound .immersive-hud>.folio-hot.is-equipped,#game.at-bound .immersive-hud>.folio-hot:is(:hover,:focus-visible){filter:saturate(.83) brightness(1)}
+#game.at-bound .immersive-hud>.folio-hot.is-empty{filter:saturate(.44) brightness(.76)}
+/* Keep the keeper's eyes in the umbra. Stone catches more light than her face. */
+[data-shot=welcome] .rc-keeper{filter:brightness(.88) saturate(.59) drop-shadow(0 7px 15px #050908)}
+[data-shot=welcome] .rc-welcome-haze{background:radial-gradient(ellipse at 64% 65%,transparent 9%,#080b0c47 45%,#080c0d89 80%),linear-gradient(90deg,transparent 42%,#10181928 61%,transparent 82%)}
+.rc-film[data-film=intro] [data-shot=welcome] .rc-weather{z-index:2;opacity:.29;mask-image:linear-gradient(transparent 7%,#0009 26%,#000 73%,transparent 92%)}

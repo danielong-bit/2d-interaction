@@ -11,6 +11,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),asser
   await page.locator('.cinema-title.cover-ready').waitFor();
   await page.getByRole('button',{name:'开始游戏'}).click();
   await page.getByRole('button',{name:'跳过序章',exact:true}).click();
+  await require('./play-gate.cjs')(page);
   const key=k=>page.keyboard.press(k);
   await page.locator('#game[data-room=gate]').waitFor();
   await page.locator('#sound').click();

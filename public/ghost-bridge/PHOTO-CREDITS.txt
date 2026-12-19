@@ -1,0 +1,28 @@
+《明灯传·极乐之梦》　序幕摄影资料
+原始照片不随包分发。下列 Pexels 场景含本作素材或可辨识的原创道具层，以合成后的镜头发布，不包含单独的图库原图。摄影者及图库与故事人物无关，亦未为作品背书。
+
+Furkan — Moody Rainy Night Inside an Empty Bus
+https://www.pexels.com/photo/moody-rainy-night-inside-an-empty-bus-32756644/
+https://www.pexels.com/license/
+4032×2485 → 2560×1440，裁为宽银幕，提亮暗部，降低饱和度，画入虚构的夜行单程票、红线和座椅暗部；运行时再加入手机与角色。art/last-bus.webp
+
+Tetyana Kovyrina — Black Cat in Close Up Photography
+https://www.pexels.com/photo/black-cat-in-close-up-photography-14526083/
+https://www.pexels.com/license/
+3719×4984 → 1920×851，猫眼局部，合成车窗倒影，再叠入石梁转场。倒影另使用 Furkan 的上述照片。art/cat-glance.webp
+
+江上清风1961 — 安徽黟县西递村，2016-11-15 01
+https://commons.wikimedia.org/wiki/File:安徽黟县西递村,_2016-11-15_01.jpg
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+3648×2048 → 1350×622，只截取上部石梁，冷调、降饱和、压暗、叠化并转为 WebP。art/stone-beam.webp
+
+Andy Lee — Traditional Chinese Alley with Stone Archway
+https://www.pexels.com/photo/traditional-chinese-alley-with-stone-archway-33806563/
+https://www.pexels.com/license/
+4000×6000 → 1720×1100，利用墙角照片合成原创的灯光、栓铁、红线和前景；刻痕只由游戏交互揭示。art/steps-wall.webp
+
+林小盏、伸手、原场景与剪影基础均沿用本项目 98a7acb 的游戏美术。没有将景点中的游客用作角色。游戏运行不访问上述链接。
+
+末班车电影剪辑的膝上玄猫镜头：boarding-cat-lap.webp 合成 Tetyana Kovyrina
+上述黑猫照片、Furkan 上述巴士窗景，以及本作原创缝线、外套、可动手部和座椅前景。
+不随包分发照片原图。

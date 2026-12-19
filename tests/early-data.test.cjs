@@ -8,11 +8,11 @@ vm.runInNewContext(readFileSync(join(__dirname,'../public/ghost-bridge/acts/earl
 const { nodes,items } = window.LingfoActs[0];
 const byId = Object.fromEntries(nodes.map(n=>[n.id,n]));
 const actions = Object.fromEntries(nodes.flatMap(n=>n.actions.map(a=>[a.id,a])));
-test('early surface locations admit unrestricted movement and hide only depth branches',()=>{
+test('after the entrance cord the surface admits unrestricted movement and hides only depth branches',()=>{
  const unlocked=new Set(['gate']);let n=0;
  while(n!==unlocked.size){n=unlocked.size;
   for(const id of unlocked)for(const e of byId[id]?.exits||[]){
-   if(!e.need&&byId[e.to])unlocked.add(e.to);
+   if((!e.need||e.need.every(rule=>rule==='!flag:gate_tied'))&&byId[e.to])unlocked.add(e.to);
   }
  }
  for(const b of ['gate','street','street_north','alley','doctor','shop_gate','shop','shop_counter','shop_aisle','lin','pier','pier_booth'])assert.ok(unlocked.has(b),b);

@@ -12,6 +12,7 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),asser
    await p.goto(pathToFileURL('public/ghost-bridge/index.html').href);
    await p.getByRole('button',{name:'开始游戏',exact:true}).click();
   await p.getByRole('button',{name:'跳过序章',exact:true}).click();
+   await require('./play-gate.cjs')(p);
    const result=await p.evaluate(async()=>{
     const g=window.LingfoGame, $=id=>document.getElementById(id);
     const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));

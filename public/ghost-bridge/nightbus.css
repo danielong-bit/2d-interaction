@@ -1,0 +1,102 @@
+/* The prologue plays like a short film; keep the interactive HUD beneath it. */
+.nightbus .nb-corner{position:absolute;z-index:8;top:max(18px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));display:flex;gap:6px}
+.nightbus .nb-corner button{border:0;border-radius:1px;background:#0a0d1085;color:#d1c9b7;font:14px/1.2 var(--serif);padding:0 10px;min-width:44px;min-height:44px;letter-spacing:.075em;cursor:pointer}
+.nightbus .nb-corner button:focus-visible,.nightbus .nb-corner button:hover{outline:1px solid #dbb685;color:#fff2d6}
+.nightbus:not(:hover):not(:focus-within) .nb-corner{opacity:.72}
+.nightbus .nb-status{position:absolute;z-index:5;inset:44% 0 auto;text-align:center;color:#e1cab0;font:15px var(--serif);letter-spacing:.16em;pointer-events:none}
+.nightbus .nb-status[hidden]{display:none}
+.rc-film.nightbus .nb-caption{bottom:max(32px,7.75dvh);text-wrap:pretty;letter-spacing:.045em;font-size:clamp(16px,1.8vw,24px)}
+.nightbus .nb-caption .rc-said{color:#d5b49a;font-size:.63em;letter-spacing:.26em;margin:0 0 .22em}
+.nightbus[data-loading=true] .rc-scene{background:#080c0d}
+.nightbus .rc-shot{isolation:isolate}
+.nightbus .rc-shot .rc-shade{pointer-events:none}
+.rc-film.nightbus [data-shot=phone] .rc-shot-art{object-position:57% 63%;filter:brightness(.43) blur(3px) saturate(.57);animation:nb-idle 1.77s ease-in-out infinite}
+.nb-phone{position:absolute;z-index:3;top:10%;left:50%;width:min(41vh,67vw);height:min(74dvh,135vw);transform:translateX(-50%) perspective(870px) rotateY(-9deg) rotateZ(7deg);border:clamp(5px,1vw,11px) solid #10151a;border-radius:clamp(18px,3vw,40px);background:#131c25;box-shadow:1px 2px #5f6364,-6px 6px 28px #08090a,2px -3px 21px #517d9e59,0 0 28px #7eaac257;overflow:hidden;animation:nb-phone-motion 2.07s ease-in-out infinite}
+.nb-screen{background:linear-gradient(171deg,#859ca8 0%,#b8cbd0 38%,#3d5b68 98%);position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;padding:8% 8% 13%;color:#122629;font:clamp(13px,1.8vh,23px)/1.4 var(--serif)}
+.nb-screen::before{content:'';position:absolute;inset:0;background:linear-gradient(116deg,transparent 13%,#bddde72f 37%,transparent 43%,transparent 61%,#7094a72c 73%);pointer-events:none;z-index:1}
+.nb-phone-status{font:500 clamp(10px,1.4vh,15px)/1.5 system-ui;letter-spacing:.1em;margin-bottom:10%;white-space:nowrap}
+.nb-query{background:#d1dcdc99;border-radius:.5em;padding:.36em .48em;font-size:clamp(21px,3.4vh,40px);font-weight:650;letter-spacing:.065em;box-shadow:0 2px 6px #2a495a48;white-space:nowrap}
+.nb-feed{position:relative;margin:13% 0 0;border:1px solid #344c56;background:#14282d;color:#c2d3d7;box-shadow:0 8px 20px #1e343d67}
+.nb-feed-photo{width:100%;aspect-ratio:1.32;display:block;object-fit:cover;filter:brightness(.86) saturate(.65)}
+.nb-feed figcaption,.nb-feed-sub{font-size:clamp(10px,1.7vh,16px);margin:0;padding:7px 8px}
+.nb-feed-sub{color:#d6e5e8;margin-top:4%}
+.nb-home{position:absolute;bottom:3%;height:2px;border-radius:5px;width:32%;left:34%;background:#c5dbe3aa}
+.nb-phone-hand{position:absolute;z-index:2;left:29%;top:15%;height:105%;transform:translateX(-21%) rotate(-15deg);filter:saturate(.53) brightness(.72);animation:nb-grip 2.07s ease-in-out infinite}
+.nb-phone-edge{z-index:1;position:absolute;inset:47% 10% 0;background:radial-gradient(ellipse at 52% 28%,#8fb7ca41,transparent 58%);pointer-events:none;mix-blend-mode:screen}
+.rc-film.nightbus [data-shot=lin] .rc-shot-art{filter:brightness(.69) saturate(.68);animation:nb-idle 2.15s ease-in-out infinite}
+.nb-hero{position:absolute;inset:0;z-index:1;animation:nb-idle 2.07s ease-in-out infinite}
+.nb-hero .rc-seated-lin{left:49%;height:100%;bottom:-30%;filter:brightness(.72) saturate(.66) drop-shadow(0 8px 14px #000c);animation:none}
+.nb-hero .nb-face-light{mix-blend-mode:screen;filter:grayscale(1) sepia(.37) hue-rotate(143deg) saturate(.82) brightness(1.15) contrast(1.12);mask-image:radial-gradient(ellipse 24% 21% at 51% 31%,#000d,transparent 86%);opacity:.82;animation:nb-screen-flicker 2.4s ease-in-out infinite alternate}
+.nb-face-phone{position:absolute;z-index:2;left:53%;bottom:18%;width:min(10vh,14vw);height:min(14vh,25vw);border-radius:10px;transform:perspective(420px) rotateX(38deg) rotateZ(-9deg);background:linear-gradient(144deg,#233240,#121d26 62%,#0a1217);border:2px solid #354a55;box-shadow:-3px -1px 13px #8ad8f97d;animation:nb-lean 2.1s ease-in-out infinite}
+.nightbus [data-shot=lin] .rc-seat-back{inset:65% 68% -10% -6%;opacity:.85;animation:nb-lean 2.03s ease-in-out infinite}
+.rc-film.nightbus [data-shot=back] .rc-shot-art{object-position:67% 49%;filter:brightness(.59) saturate(.68);animation:nb-road-bob .88s ease-in-out infinite}
+.nb-back{position:absolute;z-index:1;height:121%;left:52%;bottom:-42%;max-width:77vw;object-fit:contain;transform:translateX(-45%);filter:saturate(.68) brightness(.86) drop-shadow(4px 6px 21px #080b0dd0);animation:nb-back-bob .88s ease-in-out infinite}
+.nb-back-seat{position:absolute;z-index:2;inset:61% 20% -15% 27%;background:radial-gradient(ellipse at 29% 17%,#38352a 0,#292e29 24%,#131a1a 69%,#0a0f11);border-top:3px solid #6252478a;border-radius:32% 20% 7% 12%;box-shadow:0 -3px 13px #0c111299;filter:saturate(.48) brightness(.86);animation:nb-seat-bob .88s ease-in-out infinite}
+.nb-window-bands{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(107deg,transparent 31%,#afd1ba26 44%,transparent 62%),linear-gradient(89deg,transparent 56%,#e9a75a33 63%,transparent 76%);mix-blend-mode:screen;animation:nb-passing 2.88s linear infinite}
+.rc-film.nightbus [data-shot=cat] .rc-shot-art{object-position:55% 61%;filter:brightness(.96) saturate(.85);animation:nb-cat-bob 1.95s ease-in-out infinite}
+.nb-pet-hand{position:absolute;z-index:2;left:36%;top:28%;width:min(69vw,106vh);height:auto;filter:saturate(.63) brightness(.74) drop-shadow(-8px 7px 8px #0b1115bd);transform-origin:28% 32%;animation:nb-stroke var(--shot-time) ease-in-out both}
+.nb-cat-shadow{position:absolute;inset:28% -20% 0 19%;z-index:1;background:radial-gradient(ellipse at 35% 22%,#12101f00,transparent 15%,#0a10173b 31%,transparent 49%);pointer-events:none;animation:nb-cat-bob 1.95s ease-in-out infinite}
+.rc-film.nightbus [data-shot=front] .rc-shot-art{object-position:50% 66%;filter:brightness(.74) saturate(.69);transform-origin:51% 45%;animation:nb-approach var(--shot-time) cubic-bezier(.22,.17,.18,.98) both}
+.nb-dashboard{position:absolute;inset:-1% 0 -2%;width:100%;height:103%;object-fit:cover;z-index:1;animation:nb-brake-car var(--shot-time) both}
+.nb-glass-rain{position:absolute;inset:3% 3% 29%;z-index:2;background:repeating-linear-gradient(103deg,transparent 0 47px,#c7d9dd44 49px,transparent 50px 83px);mask-image:radial-gradient(ellipse,#000 30%,transparent 84%);animation:rc-weather .73s linear infinite;opacity:.39}
+.nb-front-light{position:absolute;z-index:1;inset:33% 0 8%;background:radial-gradient(ellipse at 46% 70%,#e5c59046,transparent 56%);mix-blend-mode:screen;opacity:.7;animation:nb-front-lamps var(--shot-time) both}
+.nightbus [data-shot=welcome] .rc-grin{animation:boarding-laugh var(--shot-time) both,nb-grin var(--shot-time) both}
+.rc-film.nightbus [data-shot=aisle] .rc-shot-art{animation:boarding-aisle var(--shot-time) linear both}
+.nightbus [data-shot=gate] .rc-keeper{animation-duration:var(--shot-time)}
+.rc-film.nightbus .rc-weather{pointer-events:none}
+@keyframes nb-phone-motion{0%,100%{translate:0 0;rotate:-.8deg}27%{translate:1% -1%;rotate:0deg}57%{translate:-.6% .6%;rotate:.6deg}}
+@keyframes nb-screen-flicker{0%,100%{opacity:.66}41%{opacity:.86}53%{opacity:.72}63%{opacity:.79}}
+@keyframes nb-grip{0%,100%{translate:0 0}32%{translate:.5% -.6%}61%{translate:-.5% .2%}}
+@keyframes nb-idle{0%,100%{transform:scale(1.055) translate(0,0) rotate(-.11deg)}32%{transform:scale(1.056) translate(.3%,-.28%) rotate(.12deg)}64%{transform:scale(1.056) translate(-.27%,.21%) rotate(.06deg)}}
+@keyframes nb-lean{0%,100%{translate:0 0}36%{translate:.4% -.6%}68%{translate:-.25% .25%}}
+@keyframes nb-seat-bob{0%,100%{translate:0 0;rotate:-.22deg}28%{translate:1% -1%;rotate:.4deg}63%{translate:-.7% .7%;rotate:.2deg}}
+@keyframes nb-back-bob{0%,100%{translate:0 0;rotate:-.53deg}33%{translate:.8% -1.4%;rotate:.35deg}68%{translate:-.96% .79%;rotate:.16deg}}
+@keyframes nb-road-bob{0%,100%{transform:scale(1.055) translate(0,0) rotate(-.29deg)}32%{transform:scale(1.057) translate(.59%,-.61%) rotate(.17deg)}66%{transform:scale(1.056) translate(-.39%,.27%) rotate(.32deg)}}
+@keyframes nb-passing{0%{translate:25% 0;opacity:0}49%{opacity:.8}100%{translate:-25% 0;opacity:0}}
+@keyframes nb-cat-bob{0%,100%{transform:scale(1.052)}47%{transform:scale(1.073) translate(-.33%,.36%)}}
+@keyframes nb-stroke{
+ 0%{transform:translate(38%,-14%) rotate(-14deg);opacity:0}
+ 17%{transform:translate(4%,4%) rotate(8deg);opacity:1}
+ 35%{transform:translate(-9%,14%) rotate(8deg);opacity:1}
+ 53%{transform:translate(2%,1%) rotate(-2deg);opacity:1}
+ 71%{transform:translate(-9%,14%) rotate(8deg);opacity:1}
+ 90%,100%{transform:translate(27%,-12%) rotate(-7deg);opacity:.2}
+}
+@keyframes nb-approach{0%{transform:scale(1.015) translate(1%,5%)}28%{transform:scale(1.14) translate(-.7%,2%)}58%{transform:scale(1.28) translate(.4%,.5%)}82%{transform:scale(1.43) translate(0,-.8%)}92%{transform:scale(1.48) translate(.25%,-1.9%)}100%{transform:scale(1.46) translate(0,-1%)}}
+@keyframes nb-brake-car{0%{translate:0 -.2%;rotate:-.4deg}24%{translate:0 .3%;rotate:.35deg}43%{translate:0 -.2%;rotate:-.15deg}69%{translate:0 .25%;rotate:.13deg}82%{translate:0 -.15%;rotate:.1deg}91%{translate:0 .78%;rotate:-.46deg}100%{translate:0 0;rotate:0deg}}
+@keyframes nb-front-lamps{from{opacity:.25;transform:scale(.86)}to{opacity:.86;transform:scale(1.1)}}
+@keyframes nb-grin{0%,41%{opacity:0}45%,52%{opacity:1}60%,100%{opacity:0}}
+@media(max-width:650px){
+ .nb-phone{top:17%;height:min(66dvh,137vw)}
+ .nb-phone-hand{left:20%;top:22%;height:84%}
+ .nb-hero .rc-seated-lin{left:43%;height:86%;bottom:-20%}
+ .nb-back{left:51%;height:103%;max-width:95vw;bottom:-26%}
+ .nb-back-seat{inset:59% 5% -13% 17%}
+ .nb-pet-hand{left:19%;top:36%;width:106vw}
+ .rc-film.nightbus .nb-caption{bottom:max(29px,8dvh)}
+}
+@media(max-height:510px){
+ .nightbus .nb-corner{top:4px;right:5px}
+ .nightbus .nb-corner button{font-size:12px;min-height:35px}
+ .rc-film.nightbus .nb-caption{bottom:15px}
+ .nb-phone-status{line-height:1.05;margin-bottom:5%}
+ .nb-feed{margin-top:6%}.nb-feed figcaption,.nb-feed-sub{padding-block:3px}
+}
+@media(prefers-reduced-motion:reduce){
+ .nightbus [data-shot=gate] .rc-keeper{display:none}
+ .nightbus .nb-pet-hand{transform:translate(-5%,7%) rotate(8deg)}
+ .nightbus [data-shot=front] .rc-shot-art{transform:scale(1.33)}
+ .nightbus .nb-face-light{opacity:.76}
+}
+
+/* Real, locally bundled motion-video inside the filmed handset. Its sound is on the film mix. */
+.nb-feed{margin-top:9%;overflow:hidden}
+.nb-feed-video{display:block;width:100%;aspect-ratio:.99;object-fit:cover;pointer-events:none;background:#14282d}
+.nb-feed-account,.nb-feed .nb-feed-caption{position:absolute;left:0;right:0;z-index:2;pointer-events:none;text-shadow:0 1px 5px #000;color:#fff4df}
+.nb-feed-account{top:0;padding:.43em .51em;background:linear-gradient(#0810129e,transparent);font:650 clamp(9px,1.45vh,15px)/1.35 var(--serif)}
+.nb-feed .nb-feed-caption{bottom:0;min-height:2.8em;padding:.33em .52em .49em;display:grid;align-items:end;background:linear-gradient(transparent,#071013dc);font:650 clamp(11px,1.55vh,16px)/1.32 var(--serif);text-wrap:balance}
+.nb-feed-tick{position:absolute;z-index:3;left:0;bottom:0;right:0;height:2px;background:#b4dfe9bb;transform-origin:left;animation:nb-promo-progress 4.5s linear both}
+.nightbus[data-paused=true] .nb-feed-tick{animation-play-state:paused}
+.nightbus [data-shot=welcome] .rc-grin{animation:boarding-laugh var(--shot-time) both,nb-promo-smile var(--shot-time) both}
+@keyframes nb-promo-progress{from{scale:0 1}to{scale:1 1}}
+@keyframes nb-promo-smile{0%,44%{opacity:0}53%,72%{opacity:.82}84%,100%{opacity:.1}}

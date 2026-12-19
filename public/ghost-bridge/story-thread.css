@@ -1,0 +1,10 @@
+.story-table{position:relative;isolation:isolate;display:grid;place-items:center;min-height:clamp(175px,36vh,350px);overflow:hidden;border:1px solid #8b695555;background:#181715;perspective:850px}
+.story-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.62;filter:brightness(.67) saturate(.66);z-index:-2}
+.story-table::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 48% 62%,#e4a06b36, #141312b0 68%)}
+.story-object{position:relative;min-width:min(60%,225px);min-height:105px;transform:rotate(-5deg);border:0;background:none;transition:transform .68s ease;transform-style:preserve-3d;cursor:pointer;padding:0}
+.story-object:focus-visible{outline:2px solid #edd4a0;outline-offset:6px}
+.story-table.revealed .story-object{transform:rotate(-2deg) rotateY(180deg);cursor:default}
+.story-object span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;color:#471f18;font:bold clamp(17px,3.8vw,30px)/1.1 var(--serif,serif);letter-spacing:.15em;background:radial-gradient(ellipse at 70% 77%,#78432b48,transparent 48%),linear-gradient(110deg,#cead76,#ebce94 40%,#aa845b);box-shadow:0 11px 20px #080705ad;clip-path:polygon(2% 5%,93% 0,100% 14%,97% 88%,86% 96%,4% 99%,0 83%)}
+.story-object .story-reverse{transform:rotateY(180deg);color:#382a20;background:linear-gradient(77deg,#ad885c,#d6b88a 51%,#ad906b)}
+.story-line{min-height:3.2em;line-height:1.7;color:#dfcaa5}
+@media(prefers-reduced-motion:reduce){.story-object{transition:none}}

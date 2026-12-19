@@ -10,6 +10,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await page.getByRole('button',{name:'开始游戏',exact:true}).click();
   await page.getByRole('button',{name:'跳过序章',exact:true}).click();
   await q('#game[data-room=gate][data-camera=band]').waitFor();
+  await require('./play-gate.cjs')(page);
   await q('#nearbyGuide button[data-head=street]').waitFor();
   assert.equal(await q('#nearbyGuide [data-head]').count(),2);
   assert.match(await q('.near-now').textContent(),/进镇/);
@@ -18,11 +19,16 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await q('#nearbyGuide [data-head=street]').click();
   assert.equal(await q('#game').getAttribute('data-room'),'gate','map only turns the camera');
   for(let i=0;i<9;i++)await page.keyboard.press('ArrowRight');
+  await q('#view[data-yaw="270.0"]').waitFor();
   assert.equal(await q('#view').getAttribute('data-yaw'),'270.0');
   for(let i=0;i<13;i++)await page.keyboard.press('ArrowLeft');
+  await q('#view[data-yaw="90.0"]').waitFor();
   assert.equal(await q('#view').getAttribute('data-yaw'),'90.0');
   assert.equal(await q('#panorama').isVisible(),false);
   await q('#nearbyGuide [data-head=street]').click();
+  // The preceding extreme-left frame can still show a clamped edge sign.
+  // Wait for the requested view to be painted before accepting the key.
+  await q('#view[data-yaw="180.0"]').waitFor();
   await q('.exit.is-lit[data-target=street]').waitFor();
   await page.keyboard.press('w');await q('#game[data-room=street][data-camera=street]').waitFor();
   assert.match(await q('.near-now').textContent(),/替谁还愿/);
@@ -45,19 +51,23 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   const z=await q('.zoom-control').boundingBox();assert.ok(z.x+z.width<=r.x||z.y+z.height<=r.y||z.y>=r.y+r.height,'map and zoom must not overlap');
   await page.setViewportSize({width:1366,height:768});
   await q('#nearbyGuide [data-head=street_north]').click();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await q('.exit.is-lit[data-target=street_north]').waitFor();
   await page.keyboard.press('w');
   await q('#game[data-room=street_north][data-camera=band]').waitFor();
   await page.waitForFunction(()=>document.querySelector('#sceneArt').src.endsWith('/street-north.webp'));
   assert.equal(await q('#panorama').isVisible(),false);
   await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(()=>Number(document.querySelector('#view').dataset.yaw)>180);
   assert.ok(Number(await q('#view').getAttribute('data-yaw'))>180);
   await q('#nearbyGuide [data-head=alley]').click();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await q('.exit.is-lit[data-target=alley]').waitFor();
   await page.keyboard.press('d');
   await q('#game[data-room=alley][data-camera=band]').waitFor();
   await page.waitForFunction(()=>document.querySelector('#sceneArt').src.endsWith('/alley.webp'));
   for(let i=0;i<12;i++)await page.keyboard.press('ArrowRight');
+  await q('#view[data-yaw="270.0"]').waitFor();
   assert.equal(await q('#view').getAttribute('data-yaw'),'270.0');
   await q('[data-target=alley_lamp][aria-hidden=false]').waitFor();
   assert.equal(await q('#panorama').isVisible(),false);

@@ -1,0 +1,14 @@
+《零点末班车》· 暂用中文双人配音与原创序幕声轨
+Original dialogue rendered locally with Kokoro-82M-v1.1-zh (hexgrad),
+using the sherpa-onnx int8 conversion. Model license: Apache 2.0.
+The Chinese training data was permissively provided by LongMaoData, per the model card.
+https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
+https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html
+The model, weights and training data are not bundled. Game includes the mixed dialogue,
+an original synthesized score, bus, footsteps, purr, laughter, and the existing game's rain.
+No third-party music was added to this opening.
+
+Phone tourism ad: a third temporary Mandarin voice rendered locally from the same Kokoro model.
+The phone-jingle notes are original; the advert's footage was cut from the game's existing town art.
+Cat call: George Miquilena, Maullido de gata hembra joven.ogg, CC0 1.0. Filtered and mixed into the opening.
+https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg

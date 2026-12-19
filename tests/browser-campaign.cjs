@@ -19,6 +19,7 @@ async function play(browser,url,kind){
   await f.getByRole('button',{name:'开始游戏',exact:true}).click();
   await f.getByRole('button',{name:'跳过序章',exact:true}).click();
   await q('#game[data-room=gate]').waitFor();
+  await require('./play-gate.cjs')(f);
   let moves=0,actions=0,puzzles=0;
   async function action(id,pick){
    const step=await q('#game').evaluate((_,id)=>{
@@ -74,7 +75,7 @@ async function play(browser,url,kind){
      const index=options.findIndex(o=>o.id===token);assert.ok(index>=0);
      if(mode==='rotate'){
       for(let n=0;n<index;n++)await q('.answers .pick').nth(i).click();
-     }else if(mode==='lamp')await q('.lamp-spot').nth(index).click();
+     }else if(mode==='lamp')assert.equal(await q('.lamp-spot').nth(index).getAttribute('aria-pressed'),'true','carving recorded as lamp passes');
      else await q('.answers .pick').nth(index).click();
     }
     await f.getByRole('button',{name:'核对',exact:true}).click();

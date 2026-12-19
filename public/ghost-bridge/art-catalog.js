@@ -14,7 +14,7 @@
  };
  const cg=[
   {id:'title-art',name:'《明灯传·极乐之梦》标题插画',file:'cinema-title.webp',kind:'画稿',intro:'现有封面原画，不是开场动画。'},
-  {id:'intro-cg',name:'零点末班车',kind:'开场分镜试播',film:'intro',file:'gate.webp',intro:'用现有美术制作的可播放分镜，正式 CG 待制作。'},
+  {id:'intro-cg',name:'零点末班车',kind:'开场短片',film:'intro',file:'last-bus.webp',intro:'末班车停在子时。林小盏在门外听见，有人喊了她的名字。'},
   {id:'bridge-cg',name:'水面先行',kind:'鬼桥分镜试播',film:'bridge',file:'pano-bridge.webp',intro:'在鬼桥检查水影收录这段试播。'},
   {id:'ending-true',ending:'true',kind:'结局插画'},
   {id:'ending-normal',ending:'normal',kind:'结局插画'},

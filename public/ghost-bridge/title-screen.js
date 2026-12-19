@@ -1,10 +1,13 @@
 (function(){
  'use strict';
- const boot=window.LingfoBoot,eng=window.LingfoGame;
+ const boot=window.LingfoBoot,eng=window.LingfoGame,html=document.documentElement;
+ const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(!boot||!eng||boot.active)return;
  const initial=boot.showTitle(eng);
  const make=(tag,cl,text)=>{const el=document.createElement(tag);if(cl)el.className=cl;if(text)el.textContent=text;return el};
- const button=(label,cl,fn)=>{const el=make('button',cl,label);el.type='button';el.onclick=fn;return el};
+ const button=(label,cl,fn)=>{
+  const el=make('button',cl);el.type='button';el.append(make('span','cinema-word',label));el.onclick=fn;return el;
+ };
  const title=make('section','cinema-title');title.setAttribute('aria-labelledby','cinemaTitle');
  const art=make('img','cinema-art');art.alt='';art.decoding='sync';art.fetchPriority='high';art.src='./art/gate.webp';
  const newArt=new Image();newArt.decoding='async';
@@ -34,11 +37,25 @@
  }
  function refresh(){
   const save=boot.saved();resume.disabled=!save;note.textContent=caption(save);
-  resume.textContent=save?.ending?'查看结局':'继续游戏';
+  resume.firstElementChild.textContent=save?.ending?'查看结局':'继续游戏';
   start.classList.toggle('main',!save);resume.classList.toggle('main',!!save);
   options.replaceChildren(...(save?[resume,start]:[start,resume]));
  }
  function dismiss(){if(choice.open)choice.close()}
+ function destinationReveal(mode){
+  const start=performance.now();
+  const MAX_HOLD=mode==='new'?2700:1100;
+  let frames=0;
+  function check(){
+   const film=document.querySelector('#panel .nightbus'),scene=document.getElementById('game');
+   const usable=mode==='new'?(film?.dataset.loading==='false'||(!film&&frames>4)):(frames>=2&&!scene?.classList.contains('loading-view'));
+   if(usable||performance.now()-start>MAX_HOLD||reduced()){
+    html.dataset.entryVeil='reveal';
+    window.setTimeout(()=>{delete html.dataset.entryVeil},990);
+   }else{frames++;window.requestAnimationFrame(check)}
+  }
+  window.requestAnimationFrame(check);
+ }
  function leave(mode,confirmed=false){
   if(locked)return;
   if(mode==='new'&&boot.saved()&&!confirmed){
@@ -46,20 +63,24 @@
    if(!choice.open)choice.showModal();cancel.focus({preventScroll:true});return;
   }
   dismiss();locked=true;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  title.classList.add('departing');resume.disabled=start.disabled=true;
+  const animate=!reduced();
+  const picked=mode==='new'?start:resume;
+  picked.classList.add('is-picked');title.classList.add('departing');resume.disabled=start.disabled=true;
   const commit=()=>{
+   if(animate)html.dataset.entryVeil='hold';
    const out=boot.enter(mode,{confirmed});
    if(out?.status==='started'){
     clearTimeout(timeout);title.remove();choice.remove();
+    if(animate)destinationReveal(mode);
     if(!document.querySelector('dialog[open]'))document.getElementById('view')?.focus({preventScroll:true});
     return;
    }
-   locked=false;title.classList.remove('departing');refresh();
+   delete html.dataset.entryVeil;
+   locked=false;picked.classList.remove('is-picked');title.classList.remove('departing');refresh();
    if(out?.status==='confirm'){choice.showModal();cancel.focus({preventScroll:true})}
    else note.textContent=out?.status==='missing'?'没有读到本机存档。你可以重新入镇。':'暂时不能进入游戏，请重试。';
   };
-  if(reduced)commit();else timeout=setTimeout(commit,270);
+  if(!animate)commit();else timeout=setTimeout(commit,418);
  }
  const resume=button('继续游戏','cinema-option',()=>leave('continue'));
  const start=button('开始游戏','cinema-option',()=>leave('new'));
@@ -72,5 +93,24 @@
  content.append(imprint,headings,line,options,note);
  const imprintBottom=make('div','cinema-bottom','第一人称民俗恐怖　/　五幕篇章');
  title.append(art,rain,shade,content,imprintBottom,mask);document.body.append(title,choice);
- refresh();(initial&&!resume.disabled?resume:start).focus({preventScroll:true});
+ refresh();
+ const focusMenu=()=>{content.tabIndex=-1;content.focus({preventScroll:true})};
+ if(reduced()){focusMenu();return}
+ const ignition=make('button','cinema-ignition');
+ ignition.type='button';ignition.setAttribute('aria-label','跳过开场亮相，显示主菜单');
+ const core=make('span','cinema-ignition-core'),ring=make('span','cinema-ignition-ring'),lamp=make('img');
+ lamp.src='./art/lantern.svg';lamp.alt='';ring.append(lamp);
+ core.append(ring,make('span','cinema-ignition-word','子時燈起'));ignition.append(core);
+ title.classList.add('is-opening');content.inert=true;title.append(ignition);
+ let ignited=false;
+ const splashTimer=window.setTimeout(openMenu,1370);
+ function openMenu(){
+  if(ignited)return;ignited=true;window.clearTimeout(splashTimer);
+  ignition.classList.add('is-dissolving');ignition.disabled=true;
+  title.classList.remove('is-opening');title.classList.add('menu-arriving');content.inert=false;
+  focusMenu();
+  window.setTimeout(()=>ignition.remove(),330);
+  window.setTimeout(()=>title.classList.remove('menu-arriving'),1130);
+ }
+ ignition.onclick=openMenu;ignition.focus({preventScroll:true});
 })();

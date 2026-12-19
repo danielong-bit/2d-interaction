@@ -1,75 +1,64 @@
 (function(root){
  'use strict';
- // Timing, captions and art slots are independent. The rough-cut composite
- // can be replaced shot by shot without touching a quest or an ending.
+ // The bridge keeps its original gallery controls. The arrival is a separate continuous film.
  const films={
-  intro:{
-   title:'零点末班车',poster:'gate.webp',
-   shots:[
-    {id:'badge',seconds:5,art:'close-early.webp',caption:'失业那天，林小盏把工牌反扣在桌上。'},
-    {id:'bus',seconds:7,art:'gate.webp',caption:'末班车停住。手机上是零点，窗外的雨却往上爬。'},
-    {id:'lin',seconds:6,art:'shop-gate.webp',caption:'她隔着外套摸到玄猫的爪。猫没有叫，只盯着她背后的车窗。'},
-    {id:'gate',seconds:6,art:'gate.webp',caption:'车门在她背后合上。再回头，雾里只剩一座写着「靈佛鎮」的牌坊。'}
-   ]},
-  bridge:{
-   title:'水面先行',poster:'pano-bridge.webp',
-   shots:[
+  intro:root.LingfoNightBus?.film,
+  bridge:{title:'水面先行',poster:'pano-bridge.webp',shots:[
     {id:'bridge',seconds:5,art:'pano-bridge.webp',caption:'风停了，栏下那道红影还是向前走。'},
     {id:'water',seconds:6,art:'pano-bridge.webp',caption:'林小盏还没踏上去，水面上的她已经到了桥心。'}
-   ]}
+  ]}
  };
  const marks={intro:'cg_opening_draft',bridge:'cg_bridge_draft'};
- function mount(parent,{id,done,exitLabel='返回',doc=root.document,reduced=()=>false}){
+ function mount(parent,{id,done,exitLabel='返回',doc=root.document,live=false,sound=false,reduced=()=>false}){
+  if(id==='intro')return root.LingfoNightBus?.mount(parent,{done,exitLabel,doc,live,sound});
   const f=films[id];if(!f)return null;
   const h=(tag,cls,t='')=>{const n=doc.createElement(tag);n.className=cls;if(t)n.textContent=t;return n};
-  const rootEl=h('section','rc-film');rootEl.dataset.film=id;
-  const scene=h('div','rc-scene'),caption=h('p','rc-caption'),bar=h('div','rc-controls'),counter=h('span','rc-count');let index=0,paused=false,timer=0,ended=false;
+  const film=h('section','rc-film');film.dataset.film=id;
+  const scene=h('div','rc-scene'),caption=h('p','rc-caption'),bar=h('div','rc-controls'),counter=h('span','rc-count');
+  let index=0,paused=false,timer=0,started=0,remaining=0,revision=0,ended=false,ready=false;
   caption.setAttribute('aria-live','polite');
-  rootEl.append(scene,caption,bar);parent.append(rootEl);
-  const btn=(name,cl,fn)=>{const b=h('button',cl,name);b.type='button';b.onclick=fn;bar.append(b);return b};
-  const finish=how=>{if(ended)return;ended=true;root.clearTimeout(timer);done(how)};
+  film.append(scene,caption,bar);parent.append(film);
+  const btn=(name,cls,fn)=>{const b=h('button',cls,name);b.type='button';b.onclick=fn;bar.append(b);return b};
+  function freeze(){if(timer){remaining=Math.max(0,remaining-(root.performance.now()-started));root.clearTimeout(timer);timer=0}}
+  function stop(){
+   if(ended)return;ended=true;revision++;freeze();doc.removeEventListener('visibilitychange',sync);film.remove();
+  }
+  function finish(how){if(!ended){stop();done(how)}}
   const prev=btn('上一镜','rc-prev',()=>show(index-1));
-  const toggle=btn('暂停','rc-toggle',()=>{
-   paused=!paused;rootEl.dataset.paused=String(paused);toggle.textContent=paused?'继续播放':'暂停';restart();
-  });
-  const next=btn('下一镜','rc-next',()=>index+1>=f.shots.length?finish('complete'):show(index+1));
+  const toggle=btn('暂停','rc-toggle',()=>{paused=!paused;toggle.textContent=paused?'继续播放':'暂停';sync()});
+  const advance=()=>index+1>=f.shots.length?finish('complete'):show(index+1);
+  const next=btn('下一镜','rc-next',advance);
+  const sub=btn('字幕开','rc-subs',()=>{caption.hidden=!caption.hidden;sub.textContent=caption.hidden?'字幕关':'字幕开';sub.setAttribute('aria-pressed',String(!caption.hidden))});
+  sub.setAttribute('aria-pressed','true');
   const out=btn(exitLabel,'intro-skip',()=>finish('skip'));
   bar.prepend(counter);
-  function restart(){
-   root.clearTimeout(timer);
-   if(!paused&&!reduced())timer=root.setTimeout(()=>{if(!rootEl.isConnected)return;if(index+1>=f.shots.length)finish('complete');else show(index+1)},f.shots[index].seconds*1000);
+  function sync(){
+   freeze();const hold=paused||doc.hidden||!ready;film.dataset.paused=String(hold);
+   if(ended||hold||reduced())return;
+   started=root.performance.now();timer=root.setTimeout(()=>{timer=0;if(!ended&&film.isConnected)advance()},remaining);
   }
+  doc.addEventListener('visibilitychange',sync);
   function show(i){
-   if(i<0||i>=f.shots.length)return;index=i;
-   const s=f.shots[i],shot=h('div','rc-shot');shot.dataset.shot=s.id;
-   const pic=h('img','rc-shot-art');pic.src='./art/'+s.art;pic.alt='';pic.decoding='async';shot.append(pic);
-   shot.append(h('div','rc-weather'),h('div','rc-shade'));
-   if(s.id==='badge'){
-    const badge=h('div','rc-badge');badge.append(h('b','','林小盏'),h('span','','工作证　／　已失效'));shot.append(badge);
-   }
-   if(s.id==='bus'){
-    shot.append(h('div','rc-window'),h('div','rc-phone','00:00　無訊號'));
-   }
-   if(s.id==='lin'){
-    const portrait=h('img','rc-lin');portrait.src='./art/lin-portrait-alarmed.webp';portrait.alt='';shot.append(portrait);
-   }
-   if(s.id==='water'){
-    const reflection=h('img','rc-reflection');reflection.src='./art/wandering-effigy.webp';reflection.alt='';shot.append(reflection);
-   }
-   if(s.id==='gate')shot.append(h('strong','rc-gate-title','靈 佛 鎮'));
-   scene.replaceChildren(shot);
-   caption.textContent=s.caption;counter.textContent=`分镜试播 · ${index+1} / ${f.shots.length}`;
+   if(ended||i<0||i>=f.shots.length)return;
+   freeze();index=i;ready=false;const token=++revision;
+   const s=f.shots[i],shot=h('div','rc-shot');shot.dataset.shot=s.id;film.dataset.loading='true';film.dataset.paused='true';
+   const assets=[];
+   const pic=(name,cls)=>{
+    const img=h('img',cls);img.alt='';img.decoding='async';img.src='./art/'+name;shot.append(img);
+    assets.push(img.decode().catch(()=>{img.remove();if(token===revision&&!ended)shot.classList.add('rc-fallback')}));
+   };
+   pic(s.art,'rc-shot-art');shot.append(h('div','rc-weather'),h('div','rc-shade'));
+   if(s.id==='water')pic('wandering-effigy.webp','rc-reflection');
+   scene.replaceChildren(shot);caption.textContent=s.caption;counter.textContent=index+1+' / '+f.shots.length;
    prev.disabled=!index;next.textContent=index+1===f.shots.length?'看完了':'下一镜';
-   restart();
+   remaining=s.seconds*1000;
+   Promise.all(assets).then(()=>{if(!ended&&token===revision){ready=true;film.dataset.loading='false';sync()}});
   }
   toggle.hidden=reduced();
-  rootEl.tabIndex=-1;rootEl.addEventListener('keydown',e=>{
-   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
-    e.preventDefault();e.stopPropagation();
-    if(e.code==='ArrowLeft')show(index-1);else if(index+1>=f.shots.length)finish('complete');else show(index+1);
-   }
+  film.tabIndex=-1;film.addEventListener('keydown',e=>{
+   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();e.stopPropagation();if(e.code==='ArrowLeft')show(index-1);else advance()}
   });
-  show(0);return {stop(){ended=true;root.clearTimeout(timer)},focus(){out.focus({preventScroll:true})}};
+  show(0);return {stop,focus(){out.focus({preventScroll:true})}};
  }
  root.LingfoRoughCG={films,marks,mount};
-})(typeof globalThis==='object'?globalThis:this);
+})(globalThis);

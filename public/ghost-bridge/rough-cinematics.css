@@ -33,3 +33,35 @@
 @media(prefers-reduced-motion:reduce){.rc-film *{animation:none!important}}
 .rc-reflection{position:absolute;z-index:1;left:67%;top:47%;width:min(12vw,134px);height:34%;object-fit:contain;opacity:.49;transform:scaleY(-.72) skewX(-12deg);filter:sepia(.33) brightness(.66) blur(1.2px);mask-image:repeating-linear-gradient(0deg,#000 0px,#0009 7px,#000e 12px);animation:rc-reflection-drift 6s linear both}
 @keyframes rc-reflection-drift{from{transform:translate(0,10%) scaleY(-.76) skewX(-5deg)}to{transform:translate(-46%,-6%) scaleY(-.59) skewX(-17deg)}}
+
+#panel.rc-active:has(.is-handoff),#panel.rc-active:has(.is-handoff)::backdrop{background:transparent;backdrop-filter:none;box-shadow:none}
+#game.at-take>:not(#view),#game.at-take .look-sign,#game.at-take .markers .marker>b,#game.at-take .markers .marker>i{visibility:hidden!important}
+#panel.rc-active:has([data-film=intro]) .sheet-head{display:none}
+.rc-film[data-film=intro] .rc-shot-art{filter:brightness(1.15) saturate(.72);object-position:42% 51%}
+.rc-film[data-film=intro] .rc-weather{opacity:.16;mask-image:linear-gradient(transparent 8%,black 22%,black 47%,transparent 63%)}
+.rc-film:is([data-loading=true],[data-paused=true]) *{animation-play-state:paused!important}
+.rc-film[data-loading=true] .rc-count:after{content:'　载入中'}
+.rc-film .rc-fallback{background:linear-gradient(#0c151da6,#130d10b3),url('./art/gate.webp') center/cover}
+.rc-glass{position:absolute;left:62%;top:49%;width:clamp(200px,30vh,348px);padding:20px 12px 5vh;transform:translate(-50%,-32%) perspective(580px) rotateX(16deg) rotateZ(9deg);border:6px solid #0a0c10;border-radius:32px;color:#deebee;font:14px/1.6 sans-serif;background:linear-gradient(130deg,#173038de,#24455bf0,#10171afc 63%);box-shadow:1px -1px 2px #acb7b9,0 0 45px #26434c85;animation:rc-buzz .46s 1s both}
+.rc-glass b{display:block;font:200 clamp(42px,7vh,68px)/1.6 sans-serif;letter-spacing:-.045em;text-align:center}
+.rc-glass p,.rc-glass span{display:block;padding:6px 12px;background:#91a8ac26;border-radius:0 0 14px 14px;margin:0}
+.rc-glass span{font-size:12px;color:#bfced2;border-radius:14px 14px 0 0;padding-bottom:0}
+@keyframes rc-buzz{10%,40%,70%{translate:2px 0}20%,50%,80%{translate:-3px 0}}
+.rc-rider{position:absolute;left:44%;bottom:20%;width:min(74vw,63vh);height:74%;transform:translateX(-50%) scaleX(-1);object-fit:contain;object-position:50% 40%;opacity:.76;mix-blend-mode:screen;filter:saturate(.45);mask-image:linear-gradient(black 49%,transparent 94%)}
+.rc-beam{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;animation:rc-beam 5s both;filter:brightness(.7) saturate(.62)}
+@keyframes rc-beam{0%,44%{opacity:0}64%,100%{opacity:1;transform:scale(1.047)}}
+[data-shot=lin] .rc-weather,.is-handoff .rc-weather,.is-handoff .rc-shot-art{display:none}
+.rc-reach{position:absolute;left:51%;top:53.5%;width:max(52vw,53vh);animation:rc-reach 6s both;filter:brightness(.68);transform-origin:bottom right}
+@keyframes rc-reach{0%{translate:58% 35%}45%,82%{translate:0 0}100%{translate:38% 35%;opacity:0}}
+.rc-caption{font-size:clamp(16px,2.4vw,24px);text-shadow:0 1px 6px #000,0 1px 2px #000}
+.rc-controls button[hidden],.rc-caption[hidden]{display:none}
+@media(max-width:620px){.rc-glass{left:52%;top:40%}.rc-controls{width:98vw;gap:3px}.rc-controls button{padding:4px 5px;font-size:12px}.rc-film[data-film=intro] [data-shot=lin] .rc-shot-art{object-fit:contain;object-position:center;background:black}.rc-reach{width:74vw}}
+@media(max-height:480px){.rc-glass{top:34%;padding:4px 9px 9px}.rc-glass b{line-height:1.16}.rc-caption{bottom:65px;font-size:15px}.rc-controls{bottom:8px}.rc-count{display:none}}
+@media(prefers-reduced-motion:reduce){.rc-film *{animation:none!important}.rc-beam{display:none}}
+
+.rc-reach{left:50.1%;top:50.7%}
+@keyframes rc-reach{0%{translate:55% 30%}40%,90%{translate:0 0}100%{translate:17% 21%;opacity:0}}
+.rc-glass{border-radius:27px 27px 0 0;padding-bottom:45vh;top:39%;transform:translate(-50%,-8%) perspective(760px) rotateX(12deg) rotateZ(9deg);transform-origin:50% 0%}
+.rc-glass p{font-size:clamp(14px,1.35vw,20px)}
+@media(max-width:560px){.rc-glass{top:28%;left:55%}.rc-reach{width:95vw;top:52.5%}}
+@media(max-height:480px){.rc-glass{top:29%;padding-top:15px}.rc-glass b{font-size:34px}}

@@ -25,8 +25,12 @@
  };
  const nodes=[
   {id:'gate',title:'入镇牌坊',desc:'末班车没有开走的声音。手机定格在 00:00，回头只剩雾。',art:'gate.webp',exits:[
-   ex('w','street','提灯入镇'),ex('d','alley','绕看牌坊旁的夹巷')
+   ex('w','street','提灯入镇',['!flag:gate_tied'],'红线绷在横闩上，正中吊着一张迎亲帖。'),ex('d','alley','绕看牌坊旁的夹巷',['!flag:gate_tied'],'同一根红线绕过石柱，连夹巷也封住了。')
   ],actions:[
+   {id:'gate_latch',kind:'search',label:'横闩上的迎亲帖',arrival:'latch',need:['flag:gate_tied'],u:.5,v:.545},
+   {id:'gate_stop',kind:'search',label:'候车凳',arrival:'stop',need:['flag:gate_tied'],u:.433,v:.61},
+   {id:'gate_path',kind:'search',label:'石径',arrival:'path',need:['flag:gate_tied'],u:.57,v:.65},
+   {id:'gate_keeper',kind:'search',label:'守票的程婶',arrival:'keeper',need:[['flag:gate_tied','flag:gate_unbound']],u:.563,v:.478},
    talk('prologue','回想末班车','lin','失业那天，林小盏把工牌反扣在桌上。今晚短视频里的古镇却像认得她：镜头里偏偏缺了一个提灯的人。玄猫尾巴骤然绷直，爪尖扣进她的外套。',[
     choice('把玄猫抱紧，先查清来路','“不是非求谁给我一条路。” 玄猫在她腕上蹭了一下。',{trust:1,give:['item_oil_lamp'],flags:['vow_help'],notice:'黄铜油灯已在行囊。'},'prologue_choice'),
     choice('记住视频里的许愿话','她没有照念，只把那句“从此不用愁”记进手记。心底竟有一瞬觉得轻松。',{yang:4,give:['item_oil_lamp'],flags:['vow_price'],notice:'黄铜油灯已在行囊。'},'prologue_choice')
@@ -65,12 +69,12 @@
    read('north_tablets','擦过布告栏的湿告示','最下那张只剩“放学不收香钱”几个字。纸的另一面印着游人拍照用的红色脚印；竟和旧字同一张纸。'),
    read('north_bell','倾听北坡的钟','声音是从山下往上走的。前半声像雨，后半声才像有人在齐声叫你进门。')
   ]},
-  {id:'alley',title:'小巷 · 法线暗墙',desc:'窄巷只有一块砖是干的，灯离得太正反而照不清。',art:'alley.webp',exits:[
+  {id:'alley',title:'暗墙小巷',desc:'窄巷只有一块砖是干的，灯离得太正反而照不清。',art:'alley.webp',exits:[
    ex('w','street_north','回大街北口'),ex('s','gate','绕回入镇牌坊'),ex('d','doctor','到百草堂后窗'),ex('a','street','横穿巷口回十字路口')
   ],actions:[
-   read('alley_smoke','看墙上的旧灯烟','最左一块砖有陈灰，正中只有湿痕，右侧快被青苔盖住。斜照总比直照可靠，玄猫先蹭左边，再抬头盯住墙心。',{art:ART}),
-   solve('alley_lamp','拖动黄铜油灯照墙','把灯贴近砖壁擦出一道斜光，从左侧烟痕缓慢移到正中再偏右。玄猫不会替你看清字，但会在每处有旧刻痕时停住。',[op('left','左侧烟痕'),op('center','墙心湿砖'),op('right','右边青苔')],['left','center','right'],{give:['item_wish_ledger_page'],act:2,flags:['ledger_read'],notice:'名册残页入手。第二幕：纸替与贪欲。'},{mode:'lamp',art:ART,fail:'没能照出完整的三枚阴刻；先从左侧烟痕，平稳移到右边。'}),
-   read('alley_ledger','翻看名册残页','五个旧印从纸角绕了一圈：“乾（天）→ 离（火）→ 震（雷）→ 坎（水）→ 坤（地）”。林氏的名字在“代受”二字下面；最新一行没有生辰。',{need:['item:item_wish_ledger_page'],art:ART})
+   read('alley_smoke','看墙上的旧灯烟','最左一块砖有陈灰，正中只有湿痕，右侧快被青苔盖住。玄猫蹭了蹭左边的墙根，又盯着右边那片青苔。',{art:'steps-wall.webp'}),
+   solve('alley_lamp','拖动黄铜油灯照墙','墙上嵌着半张纸，边角印着熟悉的月牙。从左往右拖灯，看看是哪家的印。',[op('left','左侧烟痕'),op('center','墙心湿砖'),op('right','右边青苔')],['left','center','right'],{give:['item_wish_ledger_page'],act:2,flags:['ledger_read'],notice:'「代受」……原来林家一整列都刻在这下面。右边青苔里还夹着一张残页。'},{mode:'lamp',art:'steps-wall.webp',fail:'没能照出完整的三枚阴刻；先从左侧烟痕，平稳移到右边。'}),
+   read('alley_ledger','翻看名册残页','五个旧印从纸角绕了一圈：“乾（天）→ 离（火）→ 震（雷）→ 坎（水）→ 坤（地）”。「代受」下面，一行一行，都是林氏。最新一行只缺生辰。纸角沾了香灰，背面压着四个反字——林家祖龛。',{need:['item:item_wish_ledger_page'],art:ART})
   ]},
   flat('doctor','百草堂 · 后窗药柜','窗外的雷光照亮一排磨得发亮的铜环。','close-early.webp',[
    ex('a','alley','回夹巷'),ex('s','street','回主要大街')
@@ -83,7 +87,7 @@
    solve('herbs','拉开药屉配伍称药','按旧方给三味药分先后。方旁写着“先暖里、次调和、末安神”，还有两个看似相近的药名。',[op('ginseng','人参'),op('poria','茯苓'),op('ginger','生姜'),op('licorice','甘草'),op('lotus','莲心')],['ginger','licorice','poria'],{give:['item_herbal_soup','item_bronze_ruler'],flags:['herbal_done'],notice:'获得安神驱邪汤、残缺青铜法尺。法尺可为旧铁门或镇雾提供备用手段。'},{art:ART})
   ]),
   {id:'lin',title:'林家老宅 · 门廊',desc:'一对石狮叼着褪色的红纸。门口的铜铃先响，玄猫才碰到它。',art:'lin.webp',exits:[
-   ex('a','shop_gate','沿河回纸扎街'),ex('d','pier','沿河到渡口'),ex('w','lin_hall','推开林家大门',['act:2'],'宅门扣着一枚没有生辰的木牌；先去夹巷确认镇民名册。')
+   ex('a','shop_gate','沿河回纸扎街'),ex('d','pier','沿河到渡口'),ex('w','lin_hall','推开林家大门',['act:2',['!flag:gate_unbound','flag:ledger_read','item:item_wish_ledger_page','act:3']],'宅门扣着一枚没有生辰的木牌；先去夹巷确认镇民名册。')
   ],actions:[
    memory('04','未缝完的红布虎头鞋','鞋底还穿着针，压着一张米纸：“不求大富大贵，只求阿宝今年冬天不咳了。”路过的人把鞋放在门外，像怕它被愿簿认领。'),
    read('stone_lions','摸一摸石狮缺口','林小盏记得小时候躲在狮座后面数灯笼。可这对狮子嘴里衔的石珠，怎么会同时照出她的影子？',{art:ART})
@@ -191,7 +195,7 @@
   north_tablets:[.75,.54],north_bell:[.56,.345]
  });
  place('alley',{w:[.625,.573],s:[.01,.607],d:[.46,.57],a:[.233,.661]},{
-  alley_smoke:[.788,.488],alley_lamp:[.813,.596],alley_ledger:[.823,.684]
+  alley_smoke:[.788,.488],alley_lamp:[.813,.596],alley_ledger:[.904,.655]
  });
  place('doctor',{a:[.174,.56],s:[.724,.58]},{
   doctor_talk:[.362,.495],memory_03:[.447,.62],herbs:[.638,.69]
@@ -235,6 +239,8 @@
  place('pier_booth',{s:[.22,.62]},{
   pier_ticket_copy:[.46,.646],pier_lantern:[.68,.684]
  });
+ // From the arch, let the smoke and lamp just enter the narrow frame.
+ room('alley').fromYaw={gate:232};
  room('street').fromYaw={gate:180,street_north:1,shop_gate:323,bridge:105};
  room('street_north').fromYaw={street:180,temple:170,school:113,alley:219};
  room('shop_gate').fromYaw={street:180,shop:317,bridge:38,lin:315,pier:180};

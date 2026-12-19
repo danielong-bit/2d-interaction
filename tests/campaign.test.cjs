@@ -25,6 +25,9 @@ const allowAllPaths=(game,from=game.state.room)=>{
 const allActions=Object.values(data.nodes).flatMap(n=>(n.actions||[]).map(a=>({node:n.id,a})));
 const allEffects=a=>[a.effect,...(a.choices||[]).map(x=>x.effect)].filter(Boolean);
 function storage(raw){const cache={};if(raw!==undefined)cache[KEY]=raw;return {getItem(k){return cache[k]},setItem(k,v){cache[k]=v}}}
+function openGate(g,path='ticket'){
+  for(const move of [path,'turn','free','return'])assert.ok(g.arrival(move).ok,move);
+}
 function walk(g,id){
   const route=allowAllPaths(g).get(id);
   assert.ok(route,'Could not reach '+id+' at act '+g.state.act);
@@ -56,19 +59,20 @@ test('all routes are valid, all named art exists, and ten civilian memories are 
   assert.equal(memories.size,10);
   assert.deepEqual(Object.keys(data.endings).sort(),['bad','normal','true']);
 });
-test('the public town opens from the start without keys or prologue actions',()=>{
+test('only the cord bars the public town, which opens in full without any dialogue or keys',()=>{
   const g=createSession(storage());
+  assert.deepEqual([...allowAllPaths(g).keys()],['gate']);openGate(g);
   const reachable=allowAllPaths(g);
   for(const id of ['gate','street','alley','school','house','lin','shop','bridge','pier','grave','temple'])
     assert.ok(reachable.has(id),id+' is locked on the public map');
   for(const id of ['gate','street','alley','school','house','lin','shop','bridge','pier','grave','temple'])
     assert.ok(!data.nodes[id].flat,id+' must be panoramic');
   walk(g,'grave');walk(g,'shop');walk(g,'gate');
-  assert.equal(g.state.act,1);
+  assert.equal(g.state.act,2);
 });
 test('a bad save recovers safely, and routes, yaw and discoveries survive reload',()=>{
   const m=storage('{oops');const g=createSession(m);
-  assert.equal(g.state.room,'gate');walk(g,'street');g.setYaw(-42);g.save();
+  assert.equal(g.state.room,'gate');openGate(g);walk(g,'street');g.setYaw(-42);g.save();
   const revived=createSession(m);assert.equal(revived.state.room,'street');assert.equal(revived.state.yaw,318);
   assert.equal(revived.state.visited.gate,true);assert.equal(revived.state.visited.street,true);
   assert.equal(sanitize({room:'nonexistent',yang:500}).yang,100);
@@ -113,7 +117,7 @@ function campaign(style){
   const g=createSession(storage());
   const mercy=style==='mercy';
   doAction(g,'prologue',{pick:mercy?0:1});
-  doAction(g,'ticket');
+  doAction(g,'ticket');openGate(g,mercy?'ticket':'stone');
   doAction(g,'zhao',{pick:mercy?0:1});
   doAction(g,'geng',{pick:mercy?0:1});
   if(mercy){
@@ -200,7 +204,7 @@ test('portrait and landscape panorama hotspot y matches the actual source strip 
 test('paper-shop re-entry counts persist without replaying the cabinet reward',()=>{
   const b=storage();
   let g=createSession(b);
-  walk(g,'shop_gate');const first=g.state.visits.shop_gate;
+  openGate(g);walk(g,'shop_gate');const first=g.state.visits.shop_gate;
   walk(g,'shop');walk(g,'shop_gate');assert.equal(g.state.visits.shop_gate,first+1);
   g=createSession(b);assert.equal(g.state.visits.shop_gate,first+1);
   walk(g,'shop_counter');const before=g.state.items.item_copper||0;
@@ -229,4 +233,35 @@ test('the prologue never duplicates the brass lamp',()=>{
   const g=createSession(storage());doAction(g,'prologue',{pick});
   assert.equal(g.state.items.item_oil_lamp,1);
  }
+});
+for(const route of ['ticket','stone'])test('cord: '+route+' alone works, resume at every step, both roads open once',()=>{
+ const store=storage();let g=createSession(store);g.markIntro();
+ for(const step of [route,'turn','free']){
+  assert.equal(g.state.act,1);assert.equal(g.go('street').ok,false);assert.equal(g.go('alley').ok,false);
+  assert.equal(g.arrival('return').ok,false);assert.equal(g.arrival(step).ok,true);
+  g=createSession(store);
+ }
+ assert.equal(g.arrival('name').ok,false);assert.equal(g.arrival('return').ok,true);
+ assert.equal(g.state.act,2);assert.equal(g.arrival('return').ok,false);
+ assert.equal(g.state.flags.ledger_read,undefined);
+ assert.ok(!allowAllPaths(g).has('lin_hall'));
+ for(const room of ['alley','street','gate'])walk(g,room);
+ g=createSession(store);assert.equal(g.state.act,2);assert.ok(g.go('street').ok);
+ g.restart();assert.equal(g.state.act,1);assert.ok(!g.go('alley').ok);
+});
+test('v1 town and later saves are never pulled behind the new cord',()=>{
+ for(const save of [{room:'gate',act:2},{room:'gate',visited:{street:true},flags:{gate_tied:true}},{room:'gate',act:1,shownIntro:true}]){
+  const g=createSession(storage(JSON.stringify(save)));
+  assert.ok(g.go('street').ok);walk(g,'gate');assert.ok(g.go('alley').ok);
+ }
+});
+
+test('the gate, paper shop and bridge respond without removing either conversation',()=>{
+ const g=createSession(storage());openGate(g);
+ walk(g,'shop');assert.match(g.interact('paper_master').dialog.text,/暗巷/);
+ g.state.seen.paper_touch_work_lock=true;assert.match(g.interact('paper_master').dialog.text,/底单/);
+ walk(g,'bridge');assert.equal(g.interact('bridge_bride').ok,false);g.state.flags.seal_1=true;
+ assert.match(g.interact('bridge_bride').dialog.text,/脚步/);
+ assert.ok(g.choose('bridge_bride',0).ok);assert.match(g.interact('bridge_bride').dialog.text,/名字/);
+ g.state.flags.seal_2=true;assert.match(g.interact('bridge_bride').dialog.text,/自己走/);
 });

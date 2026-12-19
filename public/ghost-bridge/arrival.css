@@ -1,0 +1,109 @@
+/* Paper, red thread and an anonymous umbrella in a common scene coordinate system. */
+#game.at-bound #nearbyGuide{width:auto;max-width:184px;background:#100e0aaf}
+.at-bound .near-help{padding:7px 10px;margin:0}
+.at-bound .near-extra{line-height:1.65}
+#game.at-bound .markers [data-arrival] b{opacity:1;letter-spacing:.06em;font-size:13px;line-height:1.3;padding:4px 7px;top:calc(100% + 3px);bottom:auto}
+/* These four permanent captions are part of their own buttons. Keep them
+   still under the pointer, and out of the hit test once the marker leaves. */
+#game.at-bound .markers [data-arrival][aria-hidden=false] > b{
+ pointer-events:auto;z-index:2;transform:translate(-50%,-3px)
+}
+#game.at-bound .markers [data-arrival]:is(:hover,:focus-visible) > b{
+ color:#fff1cb;border-color:#c59b62;background:#352519f2
+}
+@media(max-height:680px){
+ #game.at-bound .markers [data-arrival=stop] b{left:calc(50% - 18px)}
+}
+#game.at-bound .markers [data-arrival=latch] b{top:calc(100% + 23px)}
+#game .markers [data-arrival=latch] i{visibility:hidden}
+.at-figure{position:absolute;display:block;bottom:8px;left:50%;width:clamp(72px,14vh,140px);height:clamp(117px,23vh,235px);transform:translateX(-50%);background:radial-gradient(ellipse 48% 6% at 50% 97%,#060608,transparent);filter:drop-shadow(0 2px 4px #070809);pointer-events:auto}
+.at-figure:before,.at-figure:after{position:absolute;content:''}
+.at-figure:before{inset:0 0 1%;background:url('./art/wandering-effigy.webp') center bottom / 100% 100% no-repeat;filter:brightness(.16) sepia(.3) saturate(.64);mask-image:linear-gradient(transparent 9%,black 24%,black 90%,transparent);transform:skewX(-3deg)}
+.at-figure:after{top:2%;left:-13%;width:130%;height:29%;background:repeating-conic-gradient(from 112deg at 48% 0,#191a1b 0,#39312d 19deg,#131519 20deg);clip-path:polygon(0 86%,12% 50%,29% 22%,47% 9%,48% 0,50% 0,51% 10%,78% 31%,96% 69%,100% 88%,66% 100%,40% 94%,16% 100%);transform:rotate(-8deg);border-top:4px solid #704339;animation:at-sway 6s ease-in-out infinite alternate}
+.at-bound [data-arrival=keeper]{transform:translate(-50%,-50%) translateY(1vh)}
+.at-bar,.at-card{position:absolute;left:50%;top:50%;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 5px 10px #000b}
+.at-bar{width:clamp(198px,26vh,320px);height:14px;border:1px solid #180f0b;background:linear-gradient(#886247,#301810 35%,#291712 86%,#190d0a)}
+.at-bar:before{position:absolute;content:'';inset:36% -43vw auto;height:3px;background:linear-gradient(#df7354,#770c05 54%,#420d0d);box-shadow:0 3px 4px #000c;transform:rotate(-1deg)}
+.at-card{padding:8px 5px;color:#ffe1ac;background:#822c21 url('./art/paper-patina.svg') center/cover;background-blend-mode:multiply;writing-mode:vertical-rl;font:17px var(--serif);letter-spacing:.17em;outline:1px solid #e6b16c;outline-offset:-3px;transform:translate(-50%,-43%) rotate(-6deg);pointer-events:auto;animation:at-sway 4s ease-in-out infinite alternate}
+.at-bound .markers [data-arrival=latch]{z-index:0}
+.at-bound .markers [data-arrival]:not([data-arrival=latch]){z-index:1}
+.at-bound #arrival{visibility:hidden}
+@keyframes at-sway{to{rotate:4deg}}
+#panel.at-open{width:min(725px,96vw);border:1px solid #8d6449;background:#140f0d;color:#eed9b9}
+#panel.at-open .sheet{background:linear-gradient(146deg,#1b1b1b,#100d0c)}
+#panel.at-open .sheet-head{padding:12px 20px}
+#panel.at-open .sheet-head h2{font-size:clamp(20px,3vw,29px)}
+#panel.at-open .sheet-body{padding:0 0 15px}
+.at-table{position:relative;display:grid;place-items:center;isolation:isolate;height:clamp(219px,39dvh,362px);overflow:hidden;box-shadow:inset 0 0 64px #050808}
+.at-table:before{position:absolute;content:'';inset:0;background:linear-gradient(#08080924,#130e0e63),url('./art/gate.webp') center/cover;filter:brightness(.67);z-index:-2}
+.at-keeper .at-figure{width:166px;height:94%;left:64%}
+.at-keeper:before{background-position:75% 54%;background-size:170% auto}
+.at-stop:before{background:linear-gradient(#0b151ab6,#160c07a1),url('./art/close-early.webp') center /cover}
+.at-ticket,.at-invite{width:min(72%,360px);position:relative;display:grid;place-items:center;gap:9px;padding:19px 9px;box-shadow:0 8px 20px #000b,inset 0 0 25px #4424127d;background:#dbc69e url('./art/paper-patina.svg') center/cover;color:#462916;font:17px/1.4 var(--serif);outline:1px solid #875634;outline-offset:-8px;mask-image:radial-gradient(circle 15px at right 50%,transparent 14px,#000 15px);transform:rotate(-4deg)}
+.at-ticket strong,.at-invite strong{font-size:clamp(16px,3.9vw,26px);letter-spacing:.09em}
+.at-ticket span{font-size:14px}
+.at-stop:not(.found) .at-ticket{margin-bottom:32px}
+.at-stop.found .at-ticket{animation:at-fold .55s both}
+.at-path:before{background:url('./art/steps-wall.webp') 85% 53% / 140% auto;filter:brightness(.49)}
+.at-path.found:before{filter:none}
+.at-wall{font:700 clamp(20px,5vw,32px) var(--serif);margin-left:22%;text-shadow:1px 2px #f2d59765;color:#472113}
+.found .at-wall:after{position:absolute;content:'';inset:0;background:radial-gradient(circle at 61% 50%,#fec0719c 1%,#f9ba572b 32%,#050709dc 71%);mix-blend-mode:color-dodge;animation:at-light 1s ease-out}
+@keyframes at-light{from{transform:translateX(-46%)}}
+.at-latch:after{content:'';position:absolute;left:0;top:43%;width:100%;height:24px;background:linear-gradient(#734f38,#281610 49%,#c1422d 51%,#671f11 64%,#1c1009 65%);box-shadow:0 4px 8px #0009;z-index:-1}
+.at-invite{gap:12px;background-color:#88291d;background-blend-mode:multiply;color:#ffdead;outline-color:#e4c28f;transform:rotate(-2deg)}
+.at-invite strong{font-size:29px}
+.at-invite.reverse{background-color:#eed4a1;color:#422117;outline-color:#8a5831;animation:at-fold .55s both}
+@keyframes at-fold{from{transform:perspective(500px) rotateY(80deg)}}
+.at-invite.caught{animation:at-pull .4s}
+@keyframes at-pull{50%{translate:0 -10px;rotate:5deg}}
+.at-holes,.at-choices{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.at-holes .at-btn{position:relative;font-size:15px;background:#caa47b;border-color:#835535;color:#361708}
+.at-holes .at-btn:before{display:inline-block;content:'';width:12px;height:12px;background:#211106;border-radius:50%;box-shadow:0 0 0 3px #936b37;vertical-align:middle;margin-right:8px}
+.at-invite:not(.loose) .at-holes .at-btn:first-child:after,.at-invite.loose:after{content:'';position:absolute;background:#9d281b;width:190px;height:5px;right:calc(100% - 18px);top:50%;box-shadow:1px 2px 3px #250d0a99}
+.at-invite.loose:after{transform:rotate(-26deg);right:76%;top:60%}
+.at-latch.released:after{transform:translateX(-101%);transition:transform .85s ease}
+.at-freed{background:#811912;color:#f4ce97;letter-spacing:.35em;padding:20px 9px;writing-mode:vertical-rl;font-size:23px;animation:at-fall 1.4s ease-in both}
+@keyframes at-fall{to{transform:translate(48px,180%) rotate(65deg)}}
+#panel .at-line{font:clamp(16px,2.1vw,19px)/1.8 var(--serif);padding:0 6%;margin:14px 0;color:#eedfc4}
+.at-choices{padding:0 4%}
+.at-btn{padding:7px 13px;min-height:44px;cursor:pointer;font:16px var(--serif);color:#f6e2bf;border:1px solid #ae805c;background:#3d251be8;letter-spacing:.025em;border-radius:3px}
+.at-btn.on-object{position:absolute;bottom:8%;right:12%}
+.at-btn.quiet{border-color:transparent;background:none}
+.at-btn:hover,.at-btn:focus-visible{filter:brightness(1.34);outline:1px solid #e5b475}
+@media(max-width:540px){.at-btn{font-size:14px;padding:7px 9px}.at-ticket,.at-invite{width:86%}#game.at-bound .markers [data-arrival] b{font-size:12px}#game.at-bound .zoom-control{right:132px}}
+@media(max-height:510px) and (orientation:landscape){
+ #panel.at-open .sheet-body{display:grid;grid-template-columns:50% 50%;align-items:center;padding:0}
+ #panel .at-table{grid-row:1/3;height:max(210px,64dvh)}
+ #panel .at-line{font-size:15px;line-height:1.55;margin:7px 0}
+ .at-choices{padding:4px 6px;gap:4px}.at-btn{font-size:14px;padding:5px 7px;min-height:39px}
+ #game.at-bound .markers [data-arrival] b{font-size:11px}
+ .at-invite,.at-ticket{width:90%}
+}
+@media(prefers-reduced-motion:reduce){.at-table *,.at-card,.at-figure:after,.at-table:after{animation:none!important;transition:none!important}.at-freed{visibility:hidden}}
+#game.at-bound #nearbyGuide{max-width:116px}
+#game.at-bound .near-help{display:block;width:100%;text-align:center;min-height:32px;padding:5px}
+#game.at-bound .near-extra{font-size:12px}
+#game.at-bound .markers [data-arrival=keeper] .at-figure{bottom:-8vh}
+#game.at-bound .markers [data-arrival=keeper] b{top:auto;bottom:calc(100% + 12vh)}
+#game.at-bound .markers [data-arrival=keeper] i{visibility:hidden}
+#game .markers [aria-hidden=true] .at-figure,#game .markers [aria-hidden=true] .at-card{pointer-events:none}
+#game.at-bound #arrival{display:none}
+@media(max-height:490px){#game.at-bound .at-figure{height:24dvh;width:13dvh}#game.at-bound .markers [data-arrival=keeper] b{bottom:calc(100% + 9vh);top:auto}#game.at-bound .markers [data-arrival=path] b{left:115%}}
+
+/* Native focus scrolling must never shift the projected viewport. */
+#game,#view{overflow:clip}
+@media(max-height:490px) and (orientation:landscape){
+ .npc-stage[data-cast=shop]{bottom:41px;--npc-base:111!important}
+}
+.at-ledger{background:#d1b787 url('./art/paper-patina.svg') center/cover;color:#342017;padding:17px 38px;display:grid;gap:7px;width:min(100%,355px);margin:12px auto;box-shadow:0 6px 13px #0009;transform:rotate(-2deg);font:17px/1.5 var(--serif)}
+.at-ledger span{border-bottom:1px solid #62291288}
+.at-ledger strong{color:#852417;font-size:22px}
+.lamp-board.at-bricks{background:radial-gradient(ellipse 44% 62% at var(--lx,18%) var(--ly,54%),#f5b9696b,#341f0e46 48%,#070809dd 100%),url('./art/steps-wall.webp') 100% 45% / 155% auto}
+.at-bricks .lamp-spot,.at-bricks .lamp-spot[aria-pressed=true]{border:0;color:#f7cb88;background:transparent;font:700 clamp(24px,4.3vw,34px)/1.4 var(--serif);text-shadow:1px 2px 1px #1c1109,0 0 12px #ef9b40}
+.at-bricks .lamp-spot[aria-pressed=false]{opacity:.64}
+
+#game.gal-active #arrival,#game.gal-active .stats{visibility:hidden}
+.markers .marker.at-trace b{opacity:1;top:100%;bottom:auto;font-size:13px}
+.markers .marker.at-trace i{box-shadow:0 0 16px #ffc67b;background:#87573694}
+.at-bound .markers [data-arrival=keeper] .at-figure{filter:drop-shadow(0 2px 5px #050709) brightness(.9)}
+@media(min-width:900px){.at-bound .markers [data-arrival=keeper] .at-figure{bottom:-10vh}}

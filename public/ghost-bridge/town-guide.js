@@ -39,7 +39,10 @@
  function goal(s){
   const f=s.flags||{},i=s.items||{},seen=s.seen||{};
   if(s.ending)return g('今夜的路已经走完',s.room,'可以从标题继续查看结局。','');
-  if(!s.visited?.street&&s.room==='gate')return g('进镇，找一处有人声的地方','street','先走过牌坊，去十字路口。','看场景里亮起的字签。按 W，或直接点它。');
+  if(f.gate_tied)return g('谁把我的名字系在门上？','gate',
+   f.gate_back?'名孔磨得发亮，归孔却一次都没人用过。':'候车凳和石径都在红线外。旧车票、墙根各留了一条痕迹。',
+   f.gate_back?'先从名孔挑起线圈，再把它穿回归孔。':'翻开凳上的湿票或提灯照墙。回到迎亲帖，从缺口揭开纸背。');
+  if(!s.visited?.street&&s.room==='gate'&&!f.ledger_read)return g('进镇，找一处有人声的地方','street','先走过牌坊，去十字路口。','看场景里亮起的字签。按 W，或直接点它。');
   if(!f.ledger_read&&!i.item_wish_ledger_page)return g('弄清纸人要替谁还愿','alley','沿大街找那条有烟痕的暗巷。','在小巷拿油灯照旧砖。先看墙面，不必猜机关顺序。');
   if(!i.item_cracked_tablet){
    if(!seen.lin_floor)return g('查林家祖龛的旧规','lin_hall','去林家喜堂，看看供席下压着什么。','喜堂和铜镜卧房各留了一部分记号。');

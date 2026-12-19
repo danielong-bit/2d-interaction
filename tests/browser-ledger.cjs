@@ -22,7 +22,7 @@ if(shots)require('node:fs').mkdirSync(shots,{recursive:true});
  try{
   console.log(browser.version(),direct?'file offline':'Vite iframe');
   await page.goto(direct?pathToFileURL(direct).href:server.resolvedUrls.local[0]);
-  await click('.cinema-options .main');await f.getByRole('button',{name:'跳过序章',exact:true}).click();await room('gate');await vis(sign('street'));
+  await click('.cinema-options .main');await f.getByRole('button',{name:'跳过序章',exact:true}).click();await room('gate');await require('./play-gate.cjs')(f);await vis(sign('street'));
   await wait(390);await shot('start');
   const player=await state(),before=await disk();
   await inspect();await shot('developer');
@@ -75,6 +75,7 @@ if(shots)require('node:fs').mkdirSync(shots,{recursive:true});
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});
   await inspect();await evaluate(()=>{LingfoGame.state.memories.ex={title:'长页',text:'走过纸扎街。'.repeat(240)};LingfoGame.codex.memories.past={title:'旧档',text:'旧日已记'}});
   await close();await key('j');await vis('.notebook[open]');
+  await q('.journal-nav select').selectOption({label:'长页'});assert.equal(await heading(),'长页');
   assert.ok(await q('.journal-leaf').evaluate(el=>el.scrollHeight>el.clientHeight));assert.ok((await q('.journal-index').innerText()).includes('旧档'));
   assert.equal(await q('.journal-cover').isVisible(),false);await shot('phone-journal');await q('.journal-nav button').last().tap();assert.notEqual(await heading(),'长页');
   await close();await key('6');await vis('.loose');await shot('phone-bag');await q('.layer-hint').tap();await vis('.quest-card');await shot('phone-quests');await key('F9');await closed();

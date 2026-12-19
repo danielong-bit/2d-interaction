@@ -38,6 +38,7 @@ test('only visited places, met people, and seen endings reveal entries',()=>{
  let data=o.galleryData(game);assert.deepEqual(data.places.map(n=>n.id),['gate']);
  assert.deepEqual(data.people.filter(x=>x.open).map(x=>x.id),['lin']);
  assert.ok(data.endings.every(x=>x.entry===null));
+ for(const op of ['stone','turn','free','return'])assert.ok(game.arrival(op).ok);
  game.go('street');game.interact('zhao');data=o.galleryData(game);
  assert.deepEqual(data.places.map(n=>n.id),['gate','street']);
  assert.deepEqual(data.people.filter(x=>x.open).map(x=>x.id),['lin','zhao']);
@@ -102,6 +103,7 @@ test('the optional music box survives reload and yields its key and locker rewar
  const {core}=load(),saved=new Map(),disk={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
  const notes=['rain','bell','cat','rain'];
  let g=core.createSession(disk);assert.ok(!g.solveMusic(notes).ok);
+ for(const op of ['ticket','turn','free','return'])assert.ok(g.arrival(op).ok);
  assert.ok(g.go('street').ok);assert.ok(!g.interact('rain_locker').ok);assert.ok(g.go('gate').ok);
  g.interact('rain_music');g.interact('rain_music');assert.equal(g.state.items.item_music_box,1);
  assert.ok(!g.solveMusic(notes.slice(1)).ok);assert.ok(!g.state.items.item_post_key);
