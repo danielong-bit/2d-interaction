@@ -10,7 +10,7 @@
   const leave=()=>{dialog.close();center()};
   const gone=!!f.gate_keeper_gone;
   const thoughts={
-   stop:'她说大家都在等我。这张凳子上，却还留着上一位乘客的票。',
+   stop:'镇口连个人影都没有。这张凳子上，却还留着上一位乘客的票。',
    path:'墙根有道新擦痕。那是程婶走过的路吗？',
    latch:'我没告诉过她我叫什么。',
    keeper:'程婶的脚印只到门槛。门里那串是谁的？'
@@ -24,7 +24,7 @@
     line.dataset.inner='true';
     line.setAttribute('aria-label','林小盏的心声');
    }
-   if(gone&&place==='keeper')stage.classList.add('tracks');
+   if(gone&&place==='keeper'){stage.classList.add('tracks');window.LingfoThreshold?.detail(stage)}
    if(thoughts[place]&&(gone||place!=='keeper')){
     const whisper=make('p','at-whisper',thoughts[place]);
     stage.append(whisper);

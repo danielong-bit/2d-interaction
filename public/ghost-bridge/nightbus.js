@@ -3,8 +3,24 @@
  const cut=root.LingfoNightBusCut||[],promo=root.LingfoNightBusPromo||[];
  let duration=0;
  const shots=cut.map(s=>{const start=duration;duration+=s.seconds;return {...s,start,end:duration}});
+ // Safari can suspend a context created after the title transition. Prime it
+ // synchronously inside the original start gesture and retire abandoned contexts.
+ let primed=null;
+ function warm(){
+  if(primed)return;
+  try{
+   const audio=primed=new (root.AudioContext||root.webkitAudioContext)();
+   audio.resume().catch(()=>{});
+   root.setTimeout(()=>{if(primed===audio){primed=null;audio.close().catch(()=>{})}},6000);
+  }catch{primed=null}
+ }
+ // Listen inside the start gesture without changing the title or its transition.
+ root.document?.addEventListener('click',event=>{
+  const button=event.target.closest?.('.cinema-confirm .caution,.cinema-title .cinema-option.main');
+  if(button&&(button.classList.contains('caution')||!root.LingfoBoot?.saved?.()))warm();
+ },true);
  const film={title:'零点末班车',poster:'last-bus.webp',shots,duration};
- function mount(parent,{done,doc=root.document,live=false,sound=true,exitLabel='跳过序章'}){
+ function mount(parent,{done,doc=root.document,live=false,sound=true,reduced=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches,exitLabel='跳过序章'}){
   if(!shots.length)return null;
   const h=(tag,cls,text)=>{const n=doc.createElement(tag);n.className=cls||'';if(text)n.textContent=text;return n};
   const el=h('section','rc-film nightbus');el.dataset.film='intro';el.dataset.loading='true';el.dataset.paused='true';
@@ -17,6 +33,8 @@
    assets.push(image.decode().catch(()=>{image.remove();if(cls==='rc-shot-art')stage.classList.add('rc-fallback')}));
    return image;
   };
+  const adLabel=h('p','nb-ad-mark');
+  adLabel.hidden=true;
   let phoneVideo=null, phoneCopy=null, lastPromo=null;
   const plates=shots.map(s=>{
    const p=h('div','rc-shot');p.dataset.shot=s.id;p.style.setProperty('--shot-time',s.seconds+'s');
@@ -32,12 +50,13 @@
     }
     phoneVideo.muted=true;phoneVideo.defaultMuted=true;phoneVideo.playsInline=true;phoneVideo.loop=true;phoneVideo.preload='auto';
     phoneVideo.setAttribute('aria-hidden','true');
-    phoneCopy=h('figcaption','nb-feed-caption','百求百灵，就来灵佛镇。');
+    phoneCopy=h('figcaption','nb-feed-caption','');
     screenshot.append(phoneVideo,h('div','nb-feed-account','靈佛鎮文旅'),phoneCopy,h('i','nb-feed-tick'));
-    display.append(h('div','nb-phone-status','00:00      ·      无服务'),h('div','nb-query','灵佛镇'),
+    display.append(h('div','nb-phone-status','00:00 ｜ 无服务'),h('div','nb-query','灵佛镇'),
       screenshot,h('p','nb-feed-sub','为你推荐　｜　旧镇拾影'),h('i','nb-home'));
     holder.append(display);
-    pic(p,'lin-grip-2.webp','nb-phone-hand');
+    const wrist=h('div','nb-phone-wrist');
+    pic(wrist,'lin-grip-4.webp','nb-phone-hand');p.append(wrist);
     p.append(holder,h('div','nb-phone-edge'));
    }
    if(s.id==='lin'){
@@ -45,53 +64,83 @@
     pic(rider,'lin-portrait-neutral.webp','rc-seated-lin');
     // A second use of the exact alpha plate limits the blue screen light to her face and collar.
     pic(rider,'lin-portrait-neutral.webp','rc-seated-lin nb-face-light');
-    p.append(rider,h('div','rc-seat-back'),h('div','nb-face-phone'));
+    const device=h('div','nb-face-hand');
+    pic(device,'lin-grip-4.webp','nb-small-hand');device.append(h('div','nb-face-phone'));
+    pic(rider,'lin-portrait-neutral.webp','rc-seated-lin nb-last-light');
+    p.append(rider,h('div','rc-seat-back'),device);
    }
    if(s.id==='back'){
     pic(p,'boarding-back.svg','nb-back');
-    p.append(h('div','nb-window-bands'),h('div','nb-back-seat'));
+    p.append(h('div','nb-trees'),h('div','nb-window-bands'),h('div','nb-back-seat'));
    }
    if(s.id==='cat'){
-    pic(p,'lin-grip-1.webp','nb-pet-hand');
-    p.append(h('div','nb-cat-shadow'));
+    const lap=h('div','nb-lap');
+    lap.append(p.querySelector('.rc-shot-art'),h('div','nb-cat-shadow'));
+    pic(lap,s.art,'nb-eyes');
+    pic(lap,'lin-grip-3.webp','nb-pet-hand');
+    pic(lap,s.art,'nb-near-ear');p.append(lap);
    }
    if(s.id==='front'){
+    const near=root.LingfoThreshold?.door;
+    if(near){
+     const closed=near.cloneNode();closed.className='rc-shot-art nb-front-door';
+     closed.getContext('2d').drawImage(near,0,0);p.append(closed);
+    }
+    p.append(h('div','nb-condensation'),h('i','nb-blade'));
     pic(p,'boarding-dashboard.svg','nb-dashboard');
     p.append(h('div','nb-glass-rain'),h('div','nb-front-light'));
    }
-   if(s.id==='aisle'){
-    p.append(h('div','rc-aisle-rail'),h('div','rc-aisle-near'));pic(p,'hand-carry.webp','rc-rail-hand');
-   }
-   if(s.id==='step')p.append(h('div','rc-step-frame'),h('div','rc-step-riser'));
-   if(['step','welcome','gate'].includes(s.id))pic(p,'boarding-keeper.svg','rc-keeper');
-   if(s.id==='welcome'){
-    pic(p,'boarding-keeper-grin.svg','rc-keeper rc-grin');p.append(h('div','rc-welcome-haze'));
-   }
    return p;
   });
+  const journey=root.LingfoBusStage?.create(doc,sc,plates,pic,reduced);
   let ctx,buffer,track,waitAudio=null,elapsed=0,from=0,request=0,running=false,ready=false,paused=false,dead=false,muted=!sound;
   let current=-1,lastLine=null;
   const clock=()=>root.performance.now();
-  const timeline=()=>elapsed+(running?(clock()-from)/1000:0);
+  // While sound is running, follow samples consumed rather than dropping the
+  // end of a line if a device renders slowly. A blocked or muted device uses
+  // wall time. Re-anchor on transitions so that mute/visibility never seek.
+  let atSample=0,lastSample=0,lastTick=0;
+  function timeline(){
+   if(!running)return elapsed;
+   const now=clock();
+   if(track){
+    const sample=ctx.currentTime;
+    if(sample!==lastSample){lastTick=now;lastSample=sample}
+    if(ctx.state==='running'&&now-lastTick<1200){
+     elapsed=Math.max(elapsed,sample-atSample);from=now;
+     return elapsed;
+    }
+    detach();
+   }
+   return elapsed+(now-from)/1000;
+  }
   function primeSound(){
    if(waitAudio)return waitAudio;
    try{
     const encoded=root.LingfoNightBusMix;
     if(!encoded||!(root.AudioContext||root.webkitAudioContext))return Promise.resolve();
-    ctx=new (root.AudioContext||root.webkitAudioContext)();
+    ctx=primed||new (root.AudioContext||root.webkitAudioContext)();primed=null;
+    ctx.onstatechange=()=>{
+     if(ctx.state==='running'&&running&&!muted&&!track&&buffer&&!dead)soundNow();
+    };
     ctx.resume().catch(()=>{});
     const bytes=Uint8Array.from(root.atob(encoded),c=>c.charCodeAt(0));
     waitAudio=ctx.decodeAudioData(bytes.buffer).then(b=>{buffer=b;if(running&&!muted&&!dead)soundNow()}).catch(()=>{});
     return waitAudio;
    }catch{return Promise.resolve()}
   }
-  function quiet(){
+  function detach(){
    if(track){try{track.stop()}catch{}track.disconnect();track=null}
+  }
+  function quiet(){
+   if(track&&running){elapsed=timeline();from=clock()}
+   detach();
   }
   function soundNow(){
    quiet();
    const offset=timeline();
-   if(muted||!ctx||!buffer||offset>=buffer.duration||!running)return;
+   if(muted||!ctx||ctx.state!=='running'||!buffer||offset>=buffer.duration||!running)return;
+   lastTick=from=clock();lastSample=ctx.currentTime;atSample=lastSample-offset;elapsed=offset;
    const n=ctx.createBufferSource();n.buffer=buffer;n.connect(ctx.destination);n.start(0,offset);track=n;
   }
   function show(t){
@@ -99,19 +148,35 @@
    if(i<0){finish('complete');return}
    const s=shots[i];
    if(current!==i){
-    current=i;sc.replaceChildren(plates[i]);el.dataset.shot=s.id;
-    if(s.id==='phone'&&running)phoneVideo?.play().catch(()=>{});else phoneVideo?.pause();
+    if(current<0)sc.append(plates[i]);else plates[current].replaceWith(plates[i]);
+    current=i;el.dataset.shot=s.id;
+    if(s.id==='phone'&&running&&!reduced())phoneVideo?.play().catch(()=>{});else phoneVideo?.pause();
     const handoff=live&&s.id==='gate';
     el.classList.toggle('is-handoff',handoff);
-    doc.getElementById('game')?.classList.toggle('at-take',handoff);
+
    }
-   if(s.id==='phone'){
+   {
     const cue=promo.find(([a,b])=>t>=a&&t<b)||null;
-    if(cue!==lastPromo){lastPromo=cue;if(phoneCopy)phoneCopy.textContent=cue?.[2]||'靈佛鎮 · 旧镇拾影'}
+    if(cue!==lastPromo){
+     lastPromo=cue;
+     if(phoneCopy)phoneCopy.textContent=cue?.[2]||'靈佛鎮 · 旧镇拾影';
+     adLabel.textContent=cue?'文旅短片　'+cue[2]:'';
+    }
+    adLabel.hidden=!cue||i===0;
+   }
+   if(live&&s.id==='gate'&&(t>=37.18||reduced())){
+    doc.getElementById('game')?.classList.add('at-take');
+   }
+   if(i>=5&&journey){
+    const still=[0,0,0,0,0,23.47,26.39,30.63,36.72][i];
+    journey.paint(reduced()?still:t,live);
    }
    const line=s.lines.find(v=>t>=s.start+v[0]&&t<s.start+v[1])||null;
-   if(line!==lastLine){
-    lastLine=line;who.textContent=line?.[2]||'';words.textContent=line?.[3]||'';cap.hidden=!line;
+   const split={LIN_02:[14.46,5],LIN_03:[18.56,4],AUNT_01:[31.39,9]}[line?.[4]];
+   let text=line?.[3]||'';
+   if(split)text=t<split[0]?text.slice(0,split[1]):text.slice(split[1]);
+   if(text!==lastLine){
+    lastLine=text;who.textContent=line?.[2]||'';words.textContent=text;cap.hidden=!line;
    }
   }
   function frame(){
@@ -124,7 +189,7 @@
    el.dataset.paused=String(!go);
    if(go===running)return;
    if(go){
-    running=true;from=clock();soundNow();if(shots[current]?.id==='phone')phoneVideo?.play().catch(()=>{});frame();
+    running=true;from=clock();soundNow();if(shots[current]?.id==='phone'&&!reduced())phoneVideo?.play().catch(()=>{});frame();
    }else{
     elapsed=timeline();running=false;phoneVideo?.pause();quiet();root.cancelAnimationFrame(request);request=0;
    }
@@ -146,15 +211,23 @@
   };
   controls.append(audio,exit);
   el.tabIndex=-1;
-  el.append(sc,cap,controls,message);parent.append(el);
+  el.append(sc,cap,adLabel,controls,message);parent.append(el);
   if(!muted)assets.push(primeSound());
   el.addEventListener('keydown',e=>{
-   if(e.code==='Space'&&e.target===el){
+   if(e.code==='Space'&&(e.target===el||e.target===sc)){
     e.preventDefault();paused=!paused;message.textContent=paused?'已暂停 · 空格继续':'';message.hidden=!paused;update();
    }
   });
   doc.addEventListener('visibilitychange',update);
   // Film has one clock. Shipped local assets are decoded before the first shot, not between cuts.
+  if(phoneVideo&&!reduced()){
+   assets.push(new Promise(resolve=>{
+    if(phoneVideo.readyState>=2)return resolve();
+    phoneVideo.addEventListener('loadeddata',resolve,{once:true});
+    phoneVideo.addEventListener('error',resolve,{once:true});
+    root.setTimeout(resolve,680);
+   }));
+  }
   const timeout=root.setTimeout(start,3900);
   Promise.all(assets).then(()=>{root.clearTimeout(timeout);start()});
   function start(){

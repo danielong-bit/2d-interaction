@@ -1,14 +1,19 @@
-《零点末班车》· 暂用中文双人配音与原创序幕声轨
-Original dialogue rendered locally with Kokoro-82M-v1.1-zh (hexgrad),
-using the sherpa-onnx int8 conversion. Model license: Apache 2.0.
-The Chinese training data was permissively provided by LongMaoData, per the model card.
-https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh
-https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html
-The model, weights and training data are not bundled. Game includes the mixed dialogue,
-an original synthesized score, bus, footsteps, purr, laughter, and the existing game's rain.
-No third-party music was added to this opening.
+《明灯传 · 极乐之梦》 | 零点末班车 · 伞痕版
 
-Phone tourism ad: a third temporary Mandarin voice rendered locally from the same Kokoro model.
-The phone-jingle notes are original; the advert's footage was cut from the game's existing town art.
-Cat call: George Miquilena, Maullido de gata hembra joven.ogg, CC0 1.0. Filtered and mixed into the opening.
+序幕里的小盏、程婶、手机广告都是合成表演。
+林小盏以获准的 A 版合成试音为参考，在断网进程中重录三句。
+程婶与广告分别使用本地设计的普通话女声与男声。没有使用真人演员的声音样本。
+程婶的一次招呼保留自然换气。收短了静音，整句等音高调整时长。
+广告离开画面后继续播放。末句取同声线的另一遍表演，尾端叠加手机电流与制动声。
+游戏内提供合成后的序幕声轨。模型、声线参考和录音工程未随游戏分发。
+
+Qwen3-TTS, Apache 2.0
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+
+玄猫短叫取自 George Miquilena 的 Maullido de gata hembra joven.ogg，CC0 1.0。
+片中做了降调、滤波、截短和混音。
 https://commons.wikimedia.org/wiki/File:Maullido_de_gata_hembra_joven.ogg
+
+车厢、衣料、脚步、雨刮、磬、伞面声、手机旋律与乐音由本项目音效脚本编排，沿用游戏雨声。
+序幕镜头沿用既有照片与美术，程婶为二维分层动画。其他场景音乐见 audio/CREDITS.txt。

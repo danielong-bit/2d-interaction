@@ -330,7 +330,8 @@
   portrayed.forEach((a,i)=>{
    const spots=[[-.15,.62],[.14,.64],[-.27,.54],[.26,.53],[-.10,.73],[.16,.72]],at=spots[i]||[(i%2?1:-1)*(.32+.04*Math.floor((i-6)/2)),.48],base=(n.yaw??180)/360;
    const u=Number.isFinite(a.u)?a.u:(n.flat?.5:base)+at[0]*(n.flat?1:.57);
-   const hit=marker(a.label,'',{u,v:a.v??at[1]},()=>interact(a),{id:a.id});
+   const atWater=a.arrival==='keeper'&&$state().flags.gate_keeper_gone;
+   const hit=marker(a.label,'',atWater?window.LingfoThreshold.trace:{u,v:a.v??at[1]},()=>interact(a),{id:a.id});
    if(a.arrival){
     hit.dataset.arrival=a.arrival;
     if(a.arrival==='keeper'){
@@ -406,6 +407,7 @@
   if(changed)$('actName').textContent=n.chapter||`${cn[Math.max(0,Math.min(5,s.act??0))]}幕 · 夜行`;
   badges();
   game.classList.toggle('at-bound',!!s.flags.gate_tied);
+  game.classList.toggle('at-wet',!!s.flags.gate_keeper_gone&&s.room==='gate');
   updateGuide(n,s);
   game.dataset.paperTurn=String(n.id==='shop'&&s.visited.shop_aisle&&(s.visits.shop||0)>1||false);
   arrange(n);
@@ -597,7 +599,7 @@
    if(record)eng.markFilm?.(id);
    if(dialog.open)dialog.close();
    if(live&&how==='complete'&&eng.finishArrivalFilm?.()){
-    render(true);inner('脚步声断了。可门明明还关着。');
+    render(true);inner('脚步声断了。可门明明还关着……地上只剩一滩伞痕。');
    }
    if(after)after();
   };

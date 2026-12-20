@@ -100,3 +100,121 @@
 .nightbus [data-shot=welcome] .rc-grin{animation:boarding-laugh var(--shot-time) both,nb-promo-smile var(--shot-time) both}
 @keyframes nb-promo-progress{from{scale:0 1}to{scale:1 1}}
 @keyframes nb-promo-smile{0%,44%{opacity:0}53%,72%{opacity:.82}84%,100%{opacity:.1}}
+/* Intro-only staging. One continuous camera pass over the last four plates. */
+.nightbus .nb-track{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.rc-film.nightbus[data-film=intro] .rc-shot{animation:none}
+.nightbus .nb-caption{z-index:6}
+.nightbus[data-film=intro] .rc-shot:is([data-shot=aisle],[data-shot=step],[data-shot=welcome],[data-shot=gate])>*{animation:none;filter:none}
+.nightbus.is-handoff .rc-shot{opacity:0}
+.nightbus .rc-shot:is([data-shot=lin],[data-shot=phone],[data-shot=back],[data-shot=cat]) .rc-weather{display:none}
+.nightbus .nb-phone-wrist{position:absolute;z-index:2;top:10%;left:50%;width:min(41vh,67vw);height:min(74dvh,135vw);transform:translateX(-50%) perspective(870px) rotateY(-9deg) rotateZ(7deg);animation:nb-phone-motion 2.07s ease-in-out infinite}
+.nightbus .nb-phone-hand{height:119%;top:32%;left:-58%;transform:none;animation:none;filter:brightness(.79) saturate(.53)}
+.nightbus .nb-phone{background:#080c10;box-shadow:1px 2px #5f6364,-4px 5px 14px #08090aae,1px -2px 11px #729cc170}
+.nightbus .nb-phone-status{white-space:pre}
+.nightbus [data-shot=lin] .nb-hero{animation:nb-breath 3.6s ease-in-out both;transform-origin:51% 94%}
+.nightbus .nb-hero .rc-seated-lin{left:49%;height:122%;bottom:-39%;transform:translateX(-48%);filter:brightness(.84) saturate(.73)}
+.nightbus .nb-hero .nb-face-light{filter:grayscale(1) sepia(.32) hue-rotate(133deg) brightness(1.15);mix-blend-mode:screen;mask-image:radial-gradient(ellipse 13% 10% at 51% 30%,#000c,transparent 97%),radial-gradient(ellipse 12% 5% at 52% 40%,#000a,transparent);animation:nb-falloff 3.6s linear both}
+.nightbus .nb-face-hand{position:absolute;left:49%;top:57%;width:13vh;height:21vh;z-index:2;transform-origin:15% 175%;animation:nb-lower 3.6s both}
+.nightbus .nb-face-phone{width:77%;height:84%;bottom:12%;left:43%;transform:perspective(430px) rotateX(-29deg) rotateZ(9deg);animation:none;box-shadow:1px -2px 6px #adcde144,2px 2px 9px #03060997;background:linear-gradient(155deg,#374148,#121a23 50%,#10151a);border:1px solid #6d7981}
+.nb-face-phone:before{content:'';position:absolute;background:radial-gradient(circle,#445b67,#060a0e 36%,#525a5d 52%,#0a0e11 56%);border-radius:50%;left:9%;top:6%;width:20%;aspect-ratio:1}
+.nb-small-hand{position:absolute;width:237%;left:-107%;top:28%;filter:brightness(.65) saturate(.56)}
+.nightbus [data-shot=lin] .rc-seat-back{inset:73% 74% -20% -15%;filter:blur(3px)}
+@keyframes nb-falloff{0%,31%{opacity:.74}35%{opacity:.51}46%,67%{opacity:.67}76%{opacity:.46}96%,100%{opacity:.02}}
+@keyframes nb-breath{0%,100%{transform:rotate(.23deg)}47%{transform:translateY(-.46%) rotate(-.51deg)}}
+@keyframes nb-lower{0%,63%{transform:rotate(-5deg)}38%{transform:rotate(-2deg)}100%{transform:translate(8%,96%) rotate(17deg)}}
+.nightbus .nb-back{height:122%;bottom:-35%;left:40%;transform:translateX(-50%);filter:brightness(.58) saturate(.74);max-width:none}
+.nightbus .nb-back-seat{inset:75% 36% -22% 12%;border-radius:19% 19% 0 0;background:linear-gradient(174deg,#353636 0%,#11181b 9%,#070b10 68%);border-top:3px solid #786849;box-shadow:inset 0 6px 8px #05090b,0 -3px 8px #03040599}
+.nightbus .nb-back-seat:before{content:'';position:absolute;left:6%;top:-17%;width:88%;height:25%;border:1.1vh solid #13191b;border-bottom:none;border-radius:5vh 5vh 0 0;box-shadow:inset 0 .3vh #836a473d,0 -.22vh #816c45}
+.nightbus .nb-window-bands{opacity:.4}
+.nightbus .nb-lap{position:absolute;width:max(177.55dvh,100vw);height:max(100dvh,56.32vw);left:50%;top:43%;transform:translate(-51.6%,-50%);animation:nb-lap 4.55s both;isolation:isolate}
+.rc-film.nightbus [data-shot=cat] .nb-lap .rc-shot-art,.nb-near-ear{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;animation:none;filter:brightness(1.18) saturate(.81)}
+.nb-near-ear{z-index:3;mask-image:radial-gradient(ellipse 4.4% 13.4% at 66% 33%,#000 31%,transparent 100%)}
+.nightbus .nb-cat-shadow{inset:34% 26% 47% 44%;background:radial-gradient(ellipse at 48% 58%,#010204 13%,transparent 63%);animation:nb-touch 4.55s both}
+.nightbus .nb-pet-hand{width:63%;left:38.5%;top:21.5%;transform-origin:24% 34%;filter:brightness(.79) saturate(.52) drop-shadow(-3px 6px 3px #070c0eb0);animation:nb-palm 4.55s both}
+@keyframes nb-palm{
+ 0%,13%{transform:translate(95%,36%) rotate(19deg)}
+ 32%{transform:translate(6%,-4%) rotate(3deg)}
+ 41%{transform:translate(0,4%) rotate(-4deg)}
+ 57%{transform:translate(-1%,4.5%) rotate(-7deg)}
+ 76%{transform:translate(6%,1%) rotate(-11deg)}
+ 83%{transform:translate(10%,-6%) rotate(-10deg)}
+ 100%{transform:translate(93%,16%) rotate(17deg)}
+}
+@keyframes nb-lap{0%,100%{translate:0 0}35%{translate:.2% -.55%}46%{translate:.2% .5%}75%{translate:0 .26%}}
+@keyframes nb-touch{0%,22%,96%,100%{opacity:0}40%,74%{opacity:.84}}
+.nightbus [data-shot=cat] .rc-shade{z-index:4;background:linear-gradient(transparent 63%,#080c0f 92%),radial-gradient(ellipse,transparent 46%,#060a0d98)}
+.rc-film.nightbus[data-film=intro] .nb-caption{font-size:clamp(16px,1.82vw,24px);bottom:max(22px,6.5dvh);line-height:1.45;padding:6px 0;background:radial-gradient(ellipse,#05090cb3,transparent 70%)}
+.nb-caption .rc-said,.nb-caption .rc-words{display:block}
+@media(max-aspect-ratio:1/1){
+ .nightbus .nb-phone-wrist,.nightbus .nb-phone{top:16.5%;height:min(66dvh,137vw)}
+ .nightbus .nb-phone-hand{left:-48%;top:44%}
+ .nightbus .nb-hero .rc-seated-lin{height:98%;bottom:-17%}
+ .nightbus .nb-face-hand{left:42%;top:53%}
+ .nightbus .nb-back{left:44%;height:94%;bottom:-16%}
+ .nightbus .nb-back-seat{inset:69% -7% -4% -6%}
+ .nightbus .nb-lap{width:142dvh;height:80dvh;top:46%;transform:translate(-52%,-50%)}
+ .nightbus [data-shot=cat] .rc-shade{background:linear-gradient(#080c0f 6%,transparent 25%,transparent 66%,#080c0f 85%)}
+}
+@media(prefers-reduced-motion:reduce){
+ .nightbus .nb-pet-hand{transform:translate(0,4%) rotate(-4deg)}
+ .nightbus .nb-window-bands{display:none}
+ .nightbus.is-handoff .nb-track{opacity:0!important}
+}
+
+/* The world is hidden by the opaque intro until the last shot. Don't blur
+   or animate a second full-screen scene underneath it. */
+#panel.rc-active:has(.nightbus)::backdrop{background:transparent;backdrop-filter:none}
+body:has(.nightbus) #game:not(.at-take){visibility:hidden}
+body:has(.nightbus) #game:not(.at-take) *{animation-play-state:paused!important}
+.nightbus .rc-shot:is([data-shot=aisle],[data-shot=step],[data-shot=welcome],[data-shot=gate])>*{visibility:hidden}
+.nightbus .nb-track{contain:strict}
+.nightbus .nb-lap,.nightbus .nb-hero,.nightbus .nb-pet-hand,.nightbus .nb-face-hand,.nightbus .nb-phone,.nightbus .rc-shot-art{will-change:transform}
+.nightbus .nb-window-bands,.nightbus .nb-phone-edge,.nightbus .nb-front-light{mix-blend-mode:normal}
+.nightbus .nb-hero .nb-face-light{mix-blend-mode:normal;filter:grayscale(1) sepia(.23) hue-rotate(148deg) brightness(1.54)}
+.nightbus .nb-lap .nb-near-ear{mask-image:radial-gradient(ellipse 5% 17% at 65.8% 31%,#000 28%,transparent 100%)}
+
+/* Avoid a full-viewport animated blur and the full scene drawing under it. */
+.rc-film.nightbus[data-film=intro] [data-shot=phone] .rc-shot-art{filter:none;animation:none}
+.nightbus [data-shot=phone] .rc-shade{z-index:1;background:linear-gradient(#080e15a6,#080b10cd)}
+.nightbus .nb-phone-wrist{z-index:2}
+.nightbus [data-shot=phone] .nb-phone{z-index:3}
+.rc-film.nightbus[data-film=intro] [data-shot=lin] .rc-shot-art,.rc-film.nightbus[data-film=intro] [data-shot=back] .rc-shot-art{filter:none;animation:none}
+.nightbus .rc-shot:is([data-shot=lin],[data-shot=back])::after{content:'';position:absolute;inset:0;z-index:0;background:#0b11154d}
+.rc-film.nightbus[data-film=intro] [data-shot=front] .rc-shot-art{filter:none}
+.nightbus [data-shot=front] .nb-glass-rain{animation:none;opacity:.21}
+.nightbus [data-shot=front] .rc-weather{display:none}
+.nightbus .nb-pet-hand{filter:brightness(.81) saturate(.55)}
+body:has(.nightbus) #game.at-take *{animation-play-state:paused!important;backdrop-filter:none!important}
+
+/* Gate decor uses the same continuous 180-degree camera frame as its markers. */
+#view > :is(.nb-doors,.nb-wet){position:absolute;pointer-events:none;left:var(--band-left);top:var(--band-top);width:var(--band-width);height:var(--band-height);display:none}
+#game[data-room=gate].at-bound #view>.nb-doors,#game[data-room=gate]:is(.at-take,.at-wet) #view>.nb-wet{display:block}
+.nightbus .nb-ad-mark{position:absolute;z-index:5;top:5dvh;left:4vw;width:max-content;max-width:58vw;line-height:1.55;letter-spacing:.065em;color:#d0d5d3c9;font-size:clamp(12px,1.04vw,17px);text-shadow:0 1px 3px black,0 0 6px black;pointer-events:none;margin:0}
+.nightbus .nb-ad-mark[hidden]{display:none}
+.nightbus .nb-hero .nb-last-light{filter:sepia(.77) brightness(1.6);opacity:0;mask-image:linear-gradient(115deg,transparent 20%,#0008 33%,transparent 42%);mask-size:220% 100%;animation:nb-streetlamp 2.85s ease-out 1 both}
+@keyframes nb-streetlamp{0%,54%,91%,100%{opacity:0}55%{mask-position:95% 50%}66%{opacity:.58}91%{mask-position:0 50%}}
+.nightbus .nb-trees{position:absolute;inset:0 0 33%;background:linear-gradient(95deg,#1b222355,#8da0a55e,#212c3433),repeating-linear-gradient(84deg,#0608098c 0 1%,transparent 3% 17%,#0810139e 20% 24%,transparent 26% 44%);background-size:100% 100%,50% 100%;mask-image:linear-gradient(transparent,#000 50%,transparent);animation:nb-mist 3.6s ease-in both}
+@keyframes nb-mist{0%{background-position:0,0;opacity:.06}100%{background-position:0,410% 0;opacity:.86}}
+.nightbus .nb-eyes{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;filter:hue-rotate(113deg) saturate(.66) brightness(1.15);mask-image:radial-gradient(ellipse 3.3% 5.5% at 44.6% 67.8%,black 69%,transparent),radial-gradient(ellipse 3.3% 5.5% at 59.8% 67.7%,black 69%,transparent)}
+.nightbus .nb-near-ear{transform-origin:61% 47%;animation:nb-press 4.55s both}
+@keyframes nb-press{0%,6%{rotate:0deg}13%,40%{rotate:8deg}73%{rotate:2deg}}
+.nightbus .nb-blade{position:absolute;left:54%;bottom:19%;width:5px;height:76%;transform-origin:50% 100%;background:#10151a;box-shadow:1px 0 #666968;z-index:1;animation:nb-wipe 1.09s .38s ease-in-out 5 alternate both}
+.nightbus .nb-blade:after{content:'';position:absolute;inset:0 -3px 42%;background:linear-gradient(90deg,#131518,#080e12,#363b41);border-radius:4px}
+@keyframes nb-wipe{0%{transform:rotate(74deg)}57%,100%{transform:rotate(-76deg)}}
+.nightbus .nb-condensation{position:absolute;inset:0;background:radial-gradient(ellipse at 52% 45%,#a1acb5b3,#21364088 68%,#0d171e98);animation:nb-clears 5.65s linear both}
+@keyframes nb-clears{0%,10%{opacity:.75}14%{opacity:.43}29%{opacity:.58}33%{opacity:.26}49%{opacity:.39}53%{opacity:.18}68%{opacity:.28}73%{opacity:.11}96%,100%{opacity:.06}}
+@media(max-width:650px){
+ .nightbus .nb-ad-mark{top:max(70px,9.2dvh);max-width:83vw;left:7vw}
+}
+@media(prefers-reduced-motion:reduce){
+ .nightbus :is(.nb-trees,.nb-last-light,.nb-blade,.nb-condensation){display:none}
+ .nightbus .nb-near-ear{animation:none}
+}
+
+#game.at-bound .markers [data-arrival=keeper].at-tracks{transform:translate(-50%,-50%)}
+#game.at-bound .markers [data-arrival=keeper].at-tracks b{top:calc(100% + 4px);bottom:auto;left:50%;transform:translateX(-50%)}
+#panel .at-keeper.tracks:before,#panel .at-keeper.tracks:after{display:none}
+#panel .at-keeper.tracks canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:-1}
+@media(max-height:520px){
+ #game.at-bound .markers [data-arrival=keeper].at-tracks b{top:0;left:auto;right:100%;transform:none}
+}

@@ -1,7 +1,6 @@
-"""Mix the film using original localized WAV dialogue, the repo rain, and authored synth Foley.
-Run: python tools/render-nightbus-mix.py /folder/with/9/wav/takes /tmp/film.mp3
-Optional --embed writes the MP3 as a self-contained file://-safe script.
-Requires Python NumPy/SciPy and FFmpeg. The licensed offline TTS model is not distributed.
+"""Render from nine uncut local dialogue files named for the timeline + meow.ogg.
+python tools/render-nightbus-mix.py takes output.mp3 --embed --stems export
+Requires FFmpeg, SciPy, NumPy. All buses share one sample grid. No TTS calls.
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -9,7 +8,7 @@ import base64
 import json
 import subprocess
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfiltfilt
+from scipy.signal import butter, sosfilt
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / 'public' / 'ghost-bridge'
@@ -17,6 +16,7 @@ SR = 24000
 rng = np.random.default_rng(61219)
 
 parser = ArgumentParser()
+parser.add_argument('--stems',type=Path)
 parser.add_argument('takes', type=Path)
 parser.add_argument('mp3', type=Path)
 parser.add_argument('--embed', action='store_true')
@@ -33,9 +33,11 @@ N = round(duration*SR)
 scene_t = np.arange(N)/SR
 score = np.zeros((N,2), np.float32)
 fx = np.zeros_like(score)
-voices = np.zeros_like(score)
+lin = np.zeros_like(score)
+aunt = np.zeros_like(score)
 phone = np.zeros_like(score)
 duck = np.ones(N, np.float32)
+phone_dialogue = np.ones(N, np.float32)
 
 def time(n):
     return np.arange(round(n*SR))/SR
@@ -75,7 +77,14 @@ def knock(when,amp=.13,pan=0,wet=False):
     damp=np.minimum(t*97,1)*np.exp(-t*(9 if wet else 17))
     roll=np.sin(2*np.pi*(66*t+18*(1-np.exp(-11*t))/11))*.78
     fuzz=noise(d,[350,4000 if wet else 1800],.42,3.4)
-    put(fx,when,(roll*damp+fuzz)*amp,pan)
+    if when>21.6:
+        # A heel, an irregular sole drag, the toe and a separate water tail.
+        put(fx,when-.04,noise(.12,[214,1335],amp*.15,2),pan)
+        put(fx,when,(roll*damp*.47+fuzz*.81)*amp,pan)
+        put(fx,when+.083,noise(.13,[95,690],amp*.49,3.4),pan)
+        if wet:
+            put(fx,when+.047,noise(.28,[1523,5310],amp*.285,3.7)*(.53+.47*np.sin(np.arange(6720)*.0067)),pan)
+    else:put(fx,when,(roll*damp+fuzz)*amp*.77,pan)
 
 def string(when,hz,amp,pan=0,d=4):
     t=time(d)
@@ -90,37 +99,46 @@ def string(when,hz,amp,pan=0,d=4):
 # Interior engine and rain bridge. In the yard the same rain opens up in stereo.
 rain=decode(GAME/'art'/'rain.ogg', 'highpass=f=175,lowpass=f=8700')
 r=np.resize(rain,N)
-outside=smooth((scene_t-(starts['step']+1.65))/.9)
-ending=smooth((duration-scene_t)/.83)
+outside=smooth((scene_t-(starts['step']-.68))/1.25)
+ending=smooth((duration-scene_t)/.12)
 rain_inside=band(r,1300,'lowpass')*.12
-fx[:,0]+=(rain_inside*(1-outside)+r*outside*.21)*ending
-fx[:,1]+=(rain_inside*(1-outside)+np.roll(r,458)*outside*.20)*ending
+fx[:,0]+=(rain_inside*(1-outside)+r*outside*.215)*ending
+fx[:,1]+=(rain_inside*(1-outside)+np.roll(r,458)*outside*.211)*ending
 engine_stop=starts['front']+4.61
-inside=.039*room(.12,.38,engine_stop+1.26)
+inside=.029*room(.12,.38,engine_stop+1.26)
 phase=2*np.pi*(50.7*scene_t+3.7*np.sin(scene_t*.55)+.58*np.sin(scene_t*2.6))
 fx+=((np.sin(phase)+.37*np.sin(2*phase+.7))*inside)[:,None] * np.array([.85,1.0])
 for shot,times,amps in [
     ('phone',[.25,2.14],[.07,.08]),('back',[.48,1.55,2.43,3.68],[.10,.085,.1,.095]),
     ('front',[.37,1.33,2.51,3.68,4.55],[.08,.085,.095,.105,.14]),
     ('aisle',[.33,1.02,1.76,2.44,3.21],[.10,.104,.112,.118,.116]),
-    ('step',[.30,1.18,2.24],[.117,.133,.155]),('gate',[.34,1.04,1.83,2.57],[.114,.09,.061,.039])]:
-    for j,(offset,a) in enumerate(zip(times,amps)):knock(starts[shot]+offset,a,(-1)**j*.24,wet=shot in ('step','gate') and (offset>1.7 or shot=='gate'))
-put(fx,engine_stop-.12,noise(1.18,[440,2550],.19,2.37),.18)
+    ('step',[.30,1.18,2.24],[.117,.133,.155]),('gate',[.40,1.08,1.77,2.45],[.145,.115,.096,.087])]:
+    for j,(offset,a) in enumerate(zip(times,amps)):knock(starts[shot]+offset,a,(-1)**j*.19,wet=shot in ('step','gate') and (offset>1.7 or shot=='gate'))
+put(fx,engine_stop+.01,noise(1.38,[390,2200],.088,2.1),.18)
 knock(engine_stop+.56,.097,-.22)
-put(fx,starts['step']+.25,noise(.72,[1100,6100],.19,2.71),-.22)
+put(fx,starts['aisle']+1.38,noise(1.21,[420,4350],.074,2.14),-.22)
 put(fx,starts['phone']+.22,noise(.37,[150,990],.092,5),.31)
-for j,z in enumerate([1.12,1.98,2.74,3.52]):
+# Door motor and latch, then a soft shoe scuff and the displaced water.
+put(fx,24.82,noise(.21,[102,1210],.085),.4)
+put(fx,25.06,noise(.52,[240,1590],.045,2),.34)
+put(fx,27.54,noise(.26,[108,1003],.050,2),-.17)
+put(fx,27.64,noise(.46,[840,4880],.098,3.5),.21)
+put(fx,27.71,noise(.54,[1610,6400],.046,3.1),-.22)
+for j,z in enumerate([1.41,1.86,2.91,3.43]):
     put(fx,starts['cat']+z,noise(.4,[93,1330],.062,.94),(.2 if j%2 else -.11))
 meow_file=args.takes/'meow.ogg'
 if not meow_file.is_file():
     raise FileNotFoundError("Add the license-verified meow.ogg to the takes directory")
-meow=decode(meow_file,'highpass=f=135,lowpass=f=4900,acompressor=threshold=.21:ratio=2')
+meow=decode(meow_file,'highpass=f=172,lowpass=f=4200,afftdn=nf=-29:nr=16')
+meow=np.interp(np.arange(0,len(meow),.67),np.arange(len(meow)),meow)
+mt=np.arange(len(meow))/SR
+meow=meow*smooth(mt/.062)*smooth((.89-mt)/.31)
 meow_start=starts['cat']+.40
-put(fx,meow_start,norm(meow,.38),-.12)
+put(fx,meow_start,norm(meow,.159),-.12)
 purr_t=time(2.62)
 purr=(.38+.62*np.sin(2*np.pi*26*purr_t)) * band(rng.standard_normal(len(purr_t)),[48,278])
 purr*=smooth(purr_t/.37)*smooth((2.60-purr_t)/.67)
-put(fx,starts['cat']+1.65,norm(purr,.046),-.15)
+put(fx,starts['cat']+1.65,norm(purr,.061),-.15)
 # The phone's bright little promo jingle is inside the story, not the score.
 # Its small filtered speaker remains audible off-camera until the engine stops.
 for i,n in enumerate((659.25,783.99,880,783.99,659.25,587.33,523.25,587.33)):
@@ -128,67 +146,97 @@ for i,n in enumerate((659.25,783.99,880,783.99,659.25,587.33,523.25,587.33)):
         at=.18 + loop + i*.60
         t=time(1.24)
         tone=(np.sin(2*np.pi*n*t)+.22*np.sin(4*np.pi*n*t))*np.minimum(1,t*173)*np.exp(-t*5.9)
-        put(phone,at,.088*tone,.23)
+        put(phone,at,.049*tone,.17)
 # Back-pocket fabric and the quiet around the first outdoor greeting.
 put(fx,starts['aisle']+.13,noise(.51,[325,2640],.086,2.9),.29)
 # Original, sparse score: a cold fifth at arrival, answered by uneven plucks.
 for start, hz, a, pan in [(0.2,131,.044,-.32),(3.21,196,.031,.27),(7.79,147,.032,-.17),(12.51,196,.032,.23),(16.45,131,.033,-.17),
-          (18.4,196,.039,.22),(21.30,220,.024,-.12),(24.65,123.47,.029,-.26),(35.07,131,.041,.21),(37.8,98,.028,-.32)]:
+          (18.4,196,.039,.22),(21.30,220,.024,-.12),(24.65,123.47,.029,-.26)]:
     string(start,hz,a,pan)
-for start,end,hz,a,p in [(0,10.1,65.4,.025,-.2),(8.7,20.9,73.42,.026,.18),(17.4,24.6,98,.025,.31),(19.2,23.1,69.3,.015,-.28),(27.9,35.5,61.7,.023,.14),(34.9,39.3,65.4,.015,-.11)]:
+for start,end,hz,a,p in [(0,10.1,65.4,.025,-.2),(8.7,20.9,73.42,.026,.18),(17.4,24.6,98,.025,.31),(19.2,23.1,69.3,.015,-.28),(27.9,33.68,61.7,.014,.14)]:
     t=time(end-start);n=len(t)
     bow=(np.sin(2*np.pi*hz*t+.32*np.sin(2*np.pi*.3*t))+.23*np.sin(4*np.pi*hz*t+.12*np.sin(3*t)))
     bow*=smooth(t/min(2.2,n/SR*.33))*smooth((n/SR-t)/min(2.8,n/SR*.4))
-    put(score,start,bow*a,p)
+    put(score,start,bow*a*.66,p)
 
-def trim(x):
-    rng_x=np.flatnonzero(np.abs(x)>np.max(np.abs(x))*.020)
-    if not len(rng_x):raise ValueError("Empty near field dialogue")
-    return x[max(0,rng_x[0]-int(.06*SR)):min(len(x),rng_x[-1]+int(.075*SR))]
 
-for shot in shots:
-    for a,b,who,_,key in shot['lines']:
-        path=args.takes/(key+'.wav')
-        is_aunt = who=='程婶'
-        voice_filt='highpass=f=110,lowpass=f=6250,acompressor=threshold=.11:ratio=2:attack=7:release=90'
-        if is_aunt:voice_filt+=',asetrate=22730,aresample=24000,atempo=1.04'
-        x=trim(decode(path,voice_filt))
-        limit=b-a-.04
-        if len(x)/SR>limit:
-            ratio=len(x)/SR/limit*1.009
-            x=trim(decode(path,voice_filt+f',atempo={ratio:.6f}'))
-        assert len(x)/SR<=b-a+.11, (key,len(x)/SR,b-a)
-        t=np.arange(len(x))/SR
-        x=norm(x,.62 if is_aunt else .65)*np.minimum(1,t*80)*np.minimum(1,(len(x)/SR-t)*60)
-        pos=starts[shot['id']]+a
-        put(voices,pos,x,.25 if is_aunt else -.025)
-        put(voices,pos+.043,x*(.139 if is_aunt else .07),-.27)
-        put(voices,pos+.119,x*(.080 if is_aunt else .035),.25)
-        duck-=room(pos-.16,.19,pos+len(x)/SR+.24)*.29
-        print(f'{pos:06.2f}–{pos+len(x)/SR:06.2f}s {key}')
-for a,b,_,key in promo:
-    path=args.takes/(key+'.wav')
-    x=trim(decode(path,'highpass=f=460,lowpass=f=3850,acompressor=threshold=.085:ratio=3.7:attack=5:release=85,alimiter=limit=.78:level=0'))
-    if len(x)/SR>b-a:
-        rate=(len(x)/SR)/(b-a-.065)
-        x=trim(decode(path,f'highpass=f=460,lowpass=f=3850,atempo={rate:.5f}'))
-    assert len(x)/SR<=b-a+.10, (key,len(x)/SR,b-a)
-    t=np.arange(len(x))/SR
-    x=norm(x,.39)*np.minimum(1,t*65)*np.minimum(1,(len(x)/SR-t)*68)
-    put(phone,a,x,.27);put(phone,a+.055,x*.13,-.27)
-    print(f'{a:06.2f}–{a+len(x)/SR:06.2f}s {key} (phone)')
-phone_position=(1-.62*smooth((scene_t-3.95)/3.62))*(1-.58*smooth((scene_t-19.9)/2.59))
-phone_position*=smooth((starts['aisle']+.48-scene_t)/.76)
-# Duck the phone, but do not cut it, whenever Xiaozhan says something.
-phone_gain=phone_position*np.maximum(.48,(duck-.66)*2.35)
-m=voices+(score*duck[:,None])+(fx*np.maximum(.75,duck)[:,None])+(phone*phone_gain[:,None])
-m=m*ending[:,None]
-m = norm(m,.89)
+# Rub of the blades at each reversal, a distant bronze chime and drops hitting paper.
+for at,pan in [(16.63,-.26),(17.73,.29),(18.82,-.27),(19.91,.21),(20.99,-.21)]:
+    sw=noise(.68,[330,1960],.064,1.1)
+    put(fx,at,sw*np.sin(np.linspace(0,np.pi,len(sw))),pan)
+    put(fx,at+.53,noise(.079,[115,556],.048),pan)
+for f,a in [(713,.013),(1150.4,.0055),(1757,.003)]:
+    t=time(2.81)
+    put(fx,25.13,np.sin(2*np.pi*f*t)*a*np.exp(-1.72*t)*smooth(t/.033),-.54)
+for when in rng.uniform(28.27,35.55,245):
+    t=time(.055)
+    k=.014*(1-.72*smooth((when-34.57)/.92))
+    drop=noise(.05,[1200,6800],k)+np.sin(2*np.pi*rng.uniform(329,770)*t[:1200])*np.exp(-t[:1200]*108)*k*.6
+    put(fx,when,drop,rng.uniform(-.93,.93))
+for when in (35.30,35.98,36.67,37.35):
+    put(fx,when+.02,noise(.15,[121,3240],.055,3),.15)
+put(phone,21.43,noise(.164,[1540,5540],.118,1.82),.23)
+phone[:,0]*=1-.86*room(21.466,.007,21.507)
+phone[:,1]*=1-.86*room(21.466,.007,21.507)
+
+cues=[]
+for sh in shots:
+    for a,b,person,words,key in sh['lines']:
+        cues.append((round(starts[sh['id']]+a,2),round(starts[sh['id']]+b,2),words,key))
+cues+=promo
+dry=[]; events={}; lip=[]
+for a,b,words,key in cues:
+    advert=key.startswith('AD')
+    a+={'LIN_01':.21,'AD_05':.404,'AD_03':.12}.get(key,0.)
+    keeper=key.startswith('AUNT')
+    src=decode(args.takes/(key+'.wav'),'highpass=f=80')
+    peak=np.max(abs(src))
+    if peak<.001:raise ValueError(key+' silent')
+    bounds=np.flatnonzero(abs(src)>peak*.014)
+    left=max(0,bounds[0]-240); right=min(len(src),bounds[-1]+420)
+    x=src[left:right].copy()
+    if len(x)>round((b-a)*SR):raise ValueError((key,'record shorter',len(x)/SR,b-a))
+    x[:160]*=smooth(np.arange(160)/160)
+    x[-285:]*=smooth(np.arange(285)[::-1]/285)
+    dry.extend([norm(x,.75),np.zeros(round(SR*.36))])
+    voiced=np.flatnonzero(abs(x)>peak*.025)
+    events[key]=[round(a+voiced[0]/SR,3),round(a+voiced[-1]/SR,3)]
+    print(key,*events[key],words)
+    if keeper:
+        levels=np.array([np.sqrt(np.mean(t*t)) for t in np.array_split(x,round(len(x)/SR*30))])
+        lip=np.round(np.clip(levels/np.percentile(levels,88),0,1),2).tolist()
+    # Tame only peaks. Preserve the breaths and the timing of the entire take.
+    x=band(x,[325,4180] if advert else [88,8200])
+    scale=np.percentile(np.abs(x),99.25)
+    x=np.tanh(x/scale*.73)*(.363 if advert else .55 if keeper else .58)
+    dest=phone if advert else aunt if keeper else lin
+    put(dest,a,x,.19 if advert else .071 if keeper else -.035)
+    reflections=[(.037,.092,-.48),(.082,.079,.48),(.144,.035,-.28)] if keeper else [(.024,.129,-.26)] if advert else [(.018,.061,.38),(.031,.039,-.17)]
+    for dt,gain,pan in reflections:
+        put(dest,a+dt,band(x,3180,'lowpass')*gain,pan)
+    if not advert:
+        cue=smooth((scene_t-a+.124)/.124)*smooth((b+.294-scene_t)/.294)
+        duck=np.minimum(duck,1-.27*cue)
+        phone_dialogue=np.minimum(phone_dialogue,1-.604*cue)
+away=smooth((scene_t-4.17)/3.9)
+for j in range(2):
+    phone[:,j]=phone[:,j]*(1-away*.62)+band(phone[:,j],2540,'lowpass')*away*.62
+phone*=((1-.29*away)*phone_dialogue*.68*smooth((21.6-scene_t)/.029))[:,None]
+ambient=(score*duck[:,None]+fx*np.maximum(.84,duck)[:,None])*ending[:,None]
+m=lin+aunt+ambient+phone
+gain=min(1.52,.86/np.max(abs(m)))
+m*=gain
+if args.stems:
+    from scipy.io.wavfile import write
+    args.stems.mkdir(exist_ok=True,parents=True)
+    for label,track in [('Lin',lin),('Cheng',aunt),('Phone',phone),('Ambience',ambient),('Mix',m),('Audition',np.concatenate(dry))]:
+        write(str(args.stems/(label+'.wav')),SR,(np.clip(track*(1 if label in ['Mix','Audition'] else gain),-1,1)*32767).astype('<i2'))
+    (args.stems/'cues.json').write_text(json.dumps(events,indent=2))
 data=(np.clip(m,-1,1)*32767).astype('<i2').tobytes()
 subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-f','s16le','-ar',str(SR),'-ac','2','-i','-',
-                '-map_metadata','-1','-c:a','libmp3lame','-b:a','64k',str(args.mp3)],input=data,check=True)
+                '-map_metadata','-1','-c:a','libmp3lame','-b:a','128k',str(args.mp3)],input=data,check=True)
 if args.embed:
     mp3=base64.b64encode(args.mp3.read_bytes()).decode()
     (GAME/'nightbus-mix.js').write_text('// Original prologue mix. See VOICE-CREDITS.txt. Embedded for file:// playback.\n'
-        +f'globalThis.LingfoNightBusMix="{mp3}";\n')
+        +f'globalThis.LingfoNightBusMouth={json.dumps(lip)};\nglobalThis.LingfoNightBusMix="{mp3}";\n')
 print(f'Length: {duration:.2f}s')
