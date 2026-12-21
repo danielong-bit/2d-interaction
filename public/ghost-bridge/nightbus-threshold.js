@@ -80,7 +80,7 @@
   const c=close.getContext('2d');
   function focus(){
    if(!plate.naturalWidth||!stage.isConnected)return;
-   for(const image of [plate,door,puddle]){
+   for(const image of [plate,puddle]){
     const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
     c.drawImage(image,w*(trace.u-.158),h*.57,w*.316,h*.36,0,0,960,550);
    }

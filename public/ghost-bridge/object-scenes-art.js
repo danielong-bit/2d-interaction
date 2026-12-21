@@ -87,8 +87,15 @@
  </g>`
  };
  function draw(kind){
-  const body=frames[kind];if(!body)return '';
-  return `<svg viewBox="0 0 1120 700" class="os-plate" aria-hidden="true" preserveAspectRatio="none">${common}${body}<ellipse cx="523" cy="383" rx="513" ry="423" fill="url(#os-spill)"/><rect width="1120" height="700" fill="url(#os-vignette)"/><rect width="1120" height="700" opacity=".67" filter="url(#os-grain)"/></svg>`;
+  let body=frames[kind];if(!body)return '';
+  const box={cushion:[248,291,614,283],drawer:[116,301,892,225],bed:[385,220,336,115]}[kind];
+  const cover=(name,xy,cls)=>`<image href="./art/lantern-visuals/${name}.webp" x="${xy[0]}" y="${xy[1]}" width="${xy[2]}" height="${xy[3]}" class="${cls}" preserveAspectRatio="none"/>`;
+  if(box)body=body.replace('<g class="os-cover">','<g class="os-cover os-picture-cover">'+cover('cover-'+kind,box,'os-prop-image'));
+  if(kind!=='drawer'){
+   const prize=kind==='bed'?[513,281,78,48]:[528,417,108,73];
+   body=body.replace('<g class="os-reward">','<g class="os-reward os-picture-reward">'+cover('sealed-parcel',prize,'os-prop-image'));
+  }
+  return `<svg viewBox="0 0 1120 700" class="os-plate" aria-hidden="true" preserveAspectRatio="none">${common}<image class="os-photo os-photo-main" href="./art/lantern-visuals/${kind}.webp" width="1120" height="700" preserveAspectRatio="none"/>${kind==="bed"?'<image class="os-photo os-photo-under" href="./art/lantern-visuals/under.webp" width="1120" height="700" preserveAspectRatio="none"/>':""}<g class="os-geometry" data-kind="${kind}">${body}</g><ellipse cx="523" cy="383" rx="513" ry="423" fill="url(#os-spill)"/><rect width="1120" height="700" fill="url(#os-vignette)"/><rect width="1120" height="700" opacity=".67" filter="url(#os-grain)"/></svg>`;
  }
  root.LingfoObjectArt={draw};
  if(typeof module==='object')module.exports=root.LingfoObjectArt;

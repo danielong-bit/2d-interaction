@@ -92,6 +92,8 @@
    }
    return p;
   });
+  const red=root.LingfoRedCut?.create(doc,sc,assets,reduced,phoneVideo);
+  if(red)red.canvas.hidden=true;
   const journey=root.LingfoBusStage?.create(doc,sc,plates,pic,reduced);
   let ctx,buffer,track,waitAudio=null,elapsed=0,from=0,request=0,running=false,ready=false,paused=false,dead=false,muted=!sound;
   let current=-1,lastLine=null;
@@ -167,7 +169,10 @@
    if(live&&s.id==='gate'&&(t>=37.18||reduced())){
     doc.getElementById('game')?.classList.add('at-take');
    }
-   if(i>=5&&journey){
+   const enhanced=!!red?.paint(s,t,live);
+   if(red)red.canvas.hidden=!enhanced;
+   sc.classList.toggle('red-running',enhanced);
+   if(!enhanced&&i>=5&&journey){
     const still=[0,0,0,0,0,23.47,26.39,30.63,36.72][i];
     journey.paint(reduced()?still:t,live);
    }

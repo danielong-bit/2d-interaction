@@ -218,3 +218,11 @@ body:has(.nightbus) #game.at-take *{animation-play-state:paused!important;backdr
 @media(max-height:520px){
  #game.at-bound .markers [data-arrival=keeper].at-tracks b{top:0;left:auto;right:100%;transform:none}
 }
+
+/* Private Red Lantern cut. The picture plates never take input or set progress. */
+.nightbus .nb-redplate{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;z-index:2}
+.nightbus .rc-scene.red-running .nb-track{visibility:hidden}
+.nightbus .rc-scene.red-running .rc-shot{visibility:hidden}
+.nightbus .rc-scene.red-running .rc-shot *{visibility:hidden!important}
+.nightbus .rc-scene .nb-redplate[hidden]{display:none!important}
+#game[data-room=gate] #view>.nb-doors{display:none!important}

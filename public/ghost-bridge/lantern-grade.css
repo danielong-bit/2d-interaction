@@ -1,0 +1,52 @@
+/* Room-local practical light; absolutely no filter on clue markers, UI or text. */
+#lanternGrade{position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate;--hot:#aa47332a;--bounce:#902b2217;--mist:#80969d25;--side:#101d2845;--lx:71%;--ly:44%}
+#lanternGrade>i{position:absolute;inset:0;display:block;pointer-events:none}
+#lanternGrade .lg-practical{background:radial-gradient(ellipse 22% 27% at var(--lx) var(--ly),var(--hot),transparent 97%),radial-gradient(ellipse 26% 17% at var(--lx) 92%,var(--bounce),transparent 98%);mix-blend-mode:screen}
+#lanternGrade .lg-depth{background:radial-gradient(ellipse 63% 24% at 43% 69%,var(--mist),transparent 99%),linear-gradient(112deg,var(--side),transparent 52%);mix-blend-mode:screen}
+#lanternGrade .lg-vignette{background:radial-gradient(ellipse 85% 79% at 51% 54%,transparent 38%,#080a0e4f 85%,#06090db0 100%)}
+#lanternGrade[data-look=gate]{--hot:#b4423825;--mist:#6d81902b}
+#lanternGrade[data-look=market]{--hot:#bd693c38;--bounce:#aa532623;--mist:#7b929d21}
+#lanternGrade[data-look=alley]{--hot:#b0532925;--mist:#216b731b;--side:#0b26382a}
+#lanternGrade[data-look=apothecary]{--hot:#d1945354;--bounce:#381e1000;--mist:#7b7d5b11;--side:#2a24182b}
+#lanternGrade[data-look=house]{--hot:#c3653c37;--mist:#815f632b;--side:#23233535}
+#lanternGrade[data-look=shop]{--hot:#d34e373b;--bounce:#a6382725;--mist:#905a561c;--side:#2b1a1d40}
+#lanternGrade[data-look=water]{--hot:#b46d3f29;--mist:#799c9e42;--side:#18334534}
+#lanternGrade[data-look=school]{--hot:#91a8b224;--bounce:#09161900;--mist:#758e972b;--side:#1b273045}
+#lanternGrade[data-look=grave]{--hot:#d3b7952a;--bounce:#4e3b2612;--mist:#82918d3d;--side:#28343137}
+#lanternGrade[data-look=altar]{--hot:#c4794d40;--mist:#91826b28;--side:#352d2f33}
+#lanternGrade[data-look=hall]{--hot:#b441394d;--bounce:#9f241b32;--mist:#8b626b22;--side:#2d18262e}
+#game.spirit #lanternGrade{opacity:.42}
+#game[data-lantern-look=school] #sceneArt,#game[data-lantern-look=school] #panorama{filter:saturate(.82) contrast(1.035)}
+#game[data-lantern-look=grave] #sceneArt,#game[data-lantern-look=water] #sceneArt{filter:saturate(.88) contrast(1.035)}
+#game[data-lantern-look=house] #sceneArt,#game[data-lantern-look=shop] #sceneArt{filter:saturate(.93) contrast(1.035)}
+#game[data-lantern-look=market] #sceneArt,#game[data-lantern-look=market] #panorama{filter:saturate(.91) contrast(1.04)}
+#game[data-lantern-look=hall] #sceneArt{filter:contrast(1.05) saturate(.91)}
+#game.indoor #lanternGrade .lg-depth{opacity:.48}
+#game.at-take #lanternGrade{visibility:hidden}
+@media (prefers-reduced-motion:no-preference){#game:not(.indoor) #lanternGrade .lg-depth{animation:lg-drift 13s ease-in-out infinite alternate}
+ #lanternGrade .lg-practical{animation:lg-flame 4.3s ease-in-out infinite alternate}}
+@keyframes lg-drift{from{transform:translateX(-1.3%) scale(1.035);opacity:.78}to{transform:translateX(1.6%) scale(1.07);opacity:1}}
+@keyframes lg-flame{0%,100%{opacity:.91}32%{opacity:.78}39%{opacity:.93}73%{opacity:.84}}
+#game .location h1{text-shadow:0 2px 15px #030609,0 0 5px #020305}
+#game .marker b{border-color:#b48b686f;background:#1b1615ed;color:#f0dec7}
+#game .marker:focus-visible{outline:2px solid #e9cdb2;outline-offset:4px}
+#panel:not(.rc-active):not(.object-scene){border-color:#93614b;background-color:#1a1515}
+#panel:not(.rc-active):not(.object-scene) :is(.vn-dialogue,.vn-copy,.vn-text){text-shadow:0 1px 3px #0b0808}
+#game #nearbyGuide{filter:none}
+.os-photo{pointer-events:none}
+.os-world .os-photo-under{display:none}
+.os-world[data-kind=bed][data-extra=true] .os-photo-under{display:block}
+.os-world[data-kind=bed][data-extra=true] .os-photo-main{display:none}
+.os-geometry:not([data-kind=bed])>:not(.os-cover):not(.os-reward):not(.os-hidden-ink){opacity:.24}
+.os-geometry[data-kind=bed]>.os-bed-top>:not(.os-cover):not(.os-reward){opacity:.22}
+.os-geometry[data-kind=bed]>.os-bed-under>:not(text){opacity:.21}
+.npc-stage .npc-atlas{mask-image:linear-gradient(#000 74%,transparent 100%)!important}
+.npc-stage[data-tint=warm]{filter:drop-shadow(0 3px 3px #0e0709bb) saturate(.82) brightness(.84)}
+.npc-stage[data-tint=cold]{filter:drop-shadow(0 3px 3px #03090dbb) saturate(.76) brightness(.82)}
+/* Photographic surfaces replace vector proxies, while the original stateful groups still animate. */
+.os-geometry:not([data-kind=bed])>:not(.os-cover):not(.os-reward):not(.os-hidden-ink),
+.os-geometry[data-kind=bed]>.os-bed-top>:not(.os-cover):not(.os-reward),
+.os-geometry[data-kind=bed]>.os-bed-under>:not(text){opacity:0}
+.os-picture-cover>:not(.os-prop-image),.os-picture-reward>use{display:none}
+.os-picture-cover .os-prop-image{filter:brightness(.78) saturate(.83) drop-shadow(0 6px 7px #100905ad)}
+.os-picture-reward .os-prop-image{filter:brightness(.92) saturate(.77)}
