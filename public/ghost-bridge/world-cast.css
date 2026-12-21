@@ -1,0 +1,29 @@
+/* The interaction layer has no portraits. Actors and their contact shadows
+   share the camera of the scene, and never alter a route's pointer target. */
+#worldCast{position:absolute;inset:0;overflow:hidden;z-index:3;pointer-events:none}
+.game.gal-active #worldCast,.game.loading-view #worldCast{visibility:hidden}
+.world-actor{position:absolute;width:var(--actor-w);height:var(--actor-h);left:var(--actor-x);top:var(--actor-y);transform:translate(-50%,-100%);isolation:isolate;pointer-events:none}
+.world-actor .actor-shot{width:100%;height:100%;position:absolute;inset:0;--cast-hue:194,133,84}
+.world-actor[data-tint=rain] .actor-shot,.world-actor[data-tint=cold] .actor-shot{--cast-hue:111,145,163}
+.world-actor[data-tint=red] .actor-shot{--cast-hue:166,94,56}
+.world-actor .actor-image {filter:brightness(var(--actor-exposure,.70)) saturate(.77) contrast(1.08)}
+.world-actor .actor-key{opacity:.82}
+.world-actor .actor-bounce{opacity:.37}
+.world-actor[data-place=desk] .actor-shot,.world-actor[data-place=rail] .actor-shot{
+ /* The counter top (or rail) sets the actual cut. No dangling torso. */
+ mask-image:linear-gradient(#000 0 90%,transparent 100%);
+}
+.world-actor[data-place=fog] .actor-shot{mask-image:linear-gradient(#000 0 62%,#000b 76%,transparent 100%)}
+.world-actor[data-place=floor]::before{
+ content:'';position:absolute;z-index:-1;left:50%;bottom:-2.1%;width:67%;height:8.5%;transform:translateX(-50%) skew(-17deg);
+ background:radial-gradient(ellipse,#0a080be6 11%,#0b10166e 44%,transparent 74%);
+}
+.world-actor[data-place=floor] .actor-shot{transform-origin:50% 98%}
+#game.spirit .world-actor .actor-image {filter:brightness(.73) contrast(1.11) saturate(.55) sepia(.14)}
+#game[data-room=shop] .pw-return-doll{display:none}
+#game[data-room=shop] .wandering-effigy{display:none}
+#game[data-room=shop_aisle] .workshop-marker[data-pw=figure] .pw-scene-piece{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .world-actor[data-cast=echo] .actor-shot{animation:world-paper-still 10s ease-in-out infinite}
+}
+@keyframes world-paper-still{47%{transform:rotate(-.66deg)}62%{transform:rotate(.24deg)}}

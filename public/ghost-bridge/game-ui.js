@@ -247,13 +247,26 @@
   const cover=local?[$('nearbyGuide'),$('turn'),$('heroReaction'),game.querySelector('.zoom-control')].filter(el=>el&&!el.hidden&&el.offsetWidth>0).map(el=>el.getBoundingClientRect()):[];
   const viewRect=local?view.getBoundingClientRect():null;
   const ordered=local?[...markers.filter(m=>!m.route&&!m.storyEcho),...markers.filter(m=>m.storyEcho),...markers.filter(m=>m.route)]:markers;
+  // Project the authored attachment and NPC hit target through the same camera.
+  const f=camera()==='band'?bandFrame(n,w,h):n.flat?(()=>{
+   const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=zoom*Math.max(w*1.06/iw,h*1.06/ih);
+   return {x:(w-iw*k)*.5+flatX,y:(h-ih*k)*.5+flatY,width:iw*k,height:ih*k}
+  })():null;
+  const project=(u,v)=>f?{x:f.x+f.width*u,y:f.y+f.height*v}:pan.point(u,v,heading(),tilt,w,h,zoom);
   for(const m of ordered){
-   let p;if(n.flat){
-    const iw=activeArt?.el.naturalWidth||1600,ih=activeArt?.el.naturalHeight||900,k=zoom*Math.max(w*1.06/iw,h*1.06/ih);
-    p={x:(w-iw*k)*.5+iw*k*m.u+flatX,y:(h-ih*k)*.5+ih*k*m.v+flatY};
-   }else if(camera()==='band'){
-    const f=bandFrame(n,w,h);p={x:f.x+f.width*m.u,y:f.y+f.height*m.v};
-   }else p=pan.point(m.u,m.v,heading(),tilt,w,h,zoom);
+   let p=project(m.u,m.v);
+   if(m.world){
+    const {style,stage}=m.world,base=project(style.u??m.u,style.v??m.v);
+    const height=Math.min(h*.57,Math.max(Math.min(h*.245,142),style.h*(f?.height??h*zoom))),width=height*style.w;
+    const visible=!!base&&base.x+width/2>0&&base.x-width/2<w&&base.y>h*.13&&base.y-height<block&&base.y<h*1.18;
+    stage.hidden=!visible;
+    if(visible){
+     for(const [name,value] of Object.entries({x:base.x,y:base.y,h:height,w:width}))stage.style.setProperty('--actor-'+name,value.toFixed(2)+'px');
+     const onScreen=Math.min(w,base.x+width/2)-Math.max(0,base.x-width/2);
+     p=onScreen>=32?{x:Math.min(w-34,Math.max(34,base.x)),y:Math.min(block-1,Math.max(h*.24+2,base.y-height*.29))}:null;
+     if(local)actorRects.push({left:base.x-width*.32,right:base.x+width*.32,top:base.y-height,bottom:base.y});
+    }else p=null;
+   }
    const b=m.el,foot=b.offsetWidth*.5+9;
    if(local&&m.storyEcho&&p&&p.x>=foot&&p.x<=w-foot&&p.y>=h*.24&&p.y<=block){
     // Optional story objects never cover an existing puzzle, NPC, or HUD.
@@ -271,7 +284,9 @@
     p={x:clamp(p.x,minX,maxX),y:clamp(p.y,minY,maxY)};
     const edge=p.x!==original.x||p.y!==original.y;
     const anchor=p;
-    const options=[[0,0],[0,-45],[0,45],[-45,0],[45,0],[-45,-45],[45,-45],[-45,45],[45,45],[0,-90],[0,90],[-90,0],[90,0]];
+    const throughActor=actorRects.some(r=>p.x+14>=r.left&&p.x-14<=r.right&&p.y+14>=r.top&&p.y-14<=r.bottom);
+    const options=throughActor?[[0,0],[-45,0],[45,0],[-90,0],[90,0],[-135,0],[135,0],[-45,-45],[45,-45],[-45,45],[45,45],[0,-90],[0,90]]:
+     [[0,0],[0,-45],[0,45],[-45,0],[45,0],[-45,-45],[45,-45],[-45,45],[45,45],[0,-90],[0,90],[-90,0],[90,0]];
     for(const dx of [-135,135,-180,180,-225,225])for(const dy of [0,-45,45,-90,90])options.push([dx,dy]);
     for(const [dx,dy] of options){
      const x=p.x+dx,y=p.y+dy;
@@ -285,15 +300,9 @@
    const show=!!p&&p.x>=foot&&p.x<=w-foot&&p.y>=h*.24&&p.y<=block;
    if(local&&show&&!m.route)occupied.push(p);
    b.setAttribute('aria-hidden',String(!show));b.tabIndex=show?0:-1;
-   if(show&&b.classList.contains('has-embodied'))b.style.setProperty('--npc-scale',String(Math.min(1.5,zoom)*(w<580?.74:1)));
    if(show&&b.classList.contains('workshop-marker'))b.style.setProperty('--pw-size',(Math.min(1.55,zoom)*m.pwSize*(w<640?.74:1)).toFixed(1));
    if(show){
     b.classList.toggle('caption-above',p.y>block-54);b.style.left=`${p.x}px`;b.style.top=`${p.y}px`;
-    // The actor's clickable silhouette can extend well above its hotspot.
-    if(local&&b.classList.contains('has-embodied')){
-     const r=b.querySelector('.npc-stage')?.getBoundingClientRect();
-     if(r)actorRects.push({left:r.left-viewRect.left,right:r.right-viewRect.left,top:r.top-viewRect.top,bottom:r.bottom-viewRect.top});
-    }
    }
   }
   light();placeClue();
@@ -324,7 +333,7 @@
  function drawActions(n){
   const markersDOM=$('markers'),routes=$('routeActions'),hot=$('hotspotActions');markers=[];
   const tied=n.id==='gate'&&$state().flags.gate_tied;
-  const tab=[],flatSlots={W:[.50,.50],A:[.23,.53],S:[.52,.72],D:[.77,.53]};
+  const tab=[],worldActors=[],flatSlots={W:[.50,.50],A:[.23,.53],S:[.52,.72],D:[.77,.53]};
   for(const [i,e] of exits.entries()){
    if(tied)continue;
    const [fu,fv]=flatSlots[e._key]||[.70+(i%2)*.11,.61+(i%3)*.08];
@@ -352,18 +361,20 @@
    const p=workshop?.objects[a.id];
    if(a.kind==='talk'){
     hit.classList.add('paper-voice');hit.setAttribute('aria-label','交谈：'+a.label);
-    const asset=npcs?.spec(a);if(asset)npcs.mount(hit,asset);
+    const asset=npcs?.spec(a);
+    if(asset){
+     const world=npcs.stageWorld(a,asset,document);
+     if(world){markers.at(-1).world=world;worldActors.push(world.stage);hit.dataset.npc=asset.id;hit.setAttribute('aria-label','与'+asset.name+'交谈');}
+    }
    }
    if(p&&workshopView){
     markers.at(-1).pwSize={bamboo:89,sleeve:79,figure:92,lock:84,tag:61}[p.shape]||64;
     hit.classList.add('workshop-marker');hit.dataset.pw=p.shape;
     const sprite=make('span','pw-scene-piece');sprite.innerHTML=workshopView.sprite(p.shape);hit.append(sprite);
-    if(p.key==='front_bolt'){
-     const doll=make('span','pw-return-doll');doll.innerHTML=workshopView.sprite('figure');hit.append(doll);
-    }
    }
    tab.push(hit);
   });
+  $('worldCast').replaceChildren(...worldActors);
   markersDOM.replaceChildren(...tab);
   routes.replaceChildren(...exits.map(e=>{
    const b=cart(e.label||nameOfNode(e.to),e._blocked?(asText(e.blocked)||'暂不能通行'):'对准此处的路标',e._key||'›',()=>face(e),{key:e._blocked?'锁':'定位'});

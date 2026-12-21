@@ -49,7 +49,7 @@
 <script defer src="./nightbus-red.js?v=red1"></script>
 <script defer src="./nightbus.js?v=red1"></script>
 <script defer src="./rough-cinematics.js?v=20261219-wetsteps"></script>
-<script defer src="./npc-stage.js?v=effigy3"></script>
+<script defer src="./npc-stage.js?v=world3"></script>
 <link rel="stylesheet" href="./story-thread.css?v=20261219-story">
 <script defer src="./story-thread.js?v=ac1"></script>
 <script defer src="./game-core.js?v=20261219-cord"></script>
@@ -71,9 +71,10 @@
 <script defer src="./arrival.js?v=cast1"></script>
 <link rel="stylesheet" href="./clue-style.css?v=ac3">
 <script defer src="./clue-style.js?v=ac3"></script>
-<script defer src="./game-ui.js?v=effigy3"></script>
+<script defer src="./game-ui.js?v=world4"></script>
 <link rel="stylesheet" href="./lantern-grade.css">
 <link rel="stylesheet" href="./cast-cinematic.css?v=effigy3">
+<link rel="stylesheet" href="./world-cast.css?v=world2">
 <script defer src="./lantern-grade.js"></script>
 </head>
 <body>
@@ -87,7 +88,8 @@
   <div class="look-sign" aria-hidden="true"><svg viewBox="0 0 82 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14C-7 18 4 29 33 29m-6-5 6 5-7 4m35-19c28 4 17 15-12 15m6-5-6 5 7 4"/><path d="M29 13q12-16 24 0-12 16-24 0Z"/><circle cx="41" cy="13" r="3.3" fill="currentColor"/></svg><span>360°</span></div>
   <div id="mouseLesson" class="look-toast" role="status" hidden><i class="mouse-glyph"></i>按一下中键，移动鼠标就能环视</div>
   <div class="look-on look-toast"><i class="mouse-glyph"></i>环视中 · 中键或 Esc 退出</div>
-  <div id="markers" class="markers" aria-label="场景里的可用行动"></div>
+  <div id="worldCast" aria-hidden="true"></div>
+ <div id="markers" class="markers" aria-label="场景里的可用行动"></div>
  </section>
  <aside id="nearbyGuide" aria-label="附近路口与眼下目标" hidden></aside>
  <header class="mast">
