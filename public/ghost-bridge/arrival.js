@@ -53,10 +53,13 @@
    }
    if(place==='keeper'){
     if(gone){
-     line.textContent='伞尖在积水里点了三下，水纹却往一个缺了角的月牙收拢。她是从石柱那边绕过去的？';
+     line.textContent='脚步到这儿就断了。门没开过，雨还在下。积水只留着一道缺了角的月牙。她是沿石柱绕过去的吗？';
      if(f.gate_tied)offer();back();return;
     }
-    stage.append(make('span','at-figure'));
+    if(root.LingfoNpcStage?.keeperPhoto){
+     const plate=make('img','at-keeper-photo');plate.src=root.LingfoNpcStage.keeperPhoto;plate.alt='程婶在牌坊雨下撑伞';
+     stage.append(plate);stage.classList.add('keeper-photo-ready');
+    }else stage.append(make('span','at-figure'));
     const told=f.gate_unbound?'「别替我叫他了。进了镇，可千万别替谁答应一声。」':
      f.gate_back?'「来客……」她改口了。「我儿那张也是这么写的。我没敢翻。」':
      seen?'「我只叫你交帖，没叫你把名字也留下。」她的指头却一直压着线。':
@@ -100,7 +103,7 @@
     line.textContent=f.gate_free?'线圈松了。要是再穿过名字，我就成了帖上的「代受」。':'背面写的竟是「代受」。红线一头套着我的名字，另一头该穿去哪儿？';
    }
    offer();back();
-  });
+  },{style:place==='stop'?'paper':place==='keeper'&&gone?'sight':'',anchor:'gate_keeper'});
  }
  root.LingfoArrival={mount,credits:[
    '雨夜空车 · Furkan　／　猫眼 · Tetyana Kovyrina　／　石径 · Andy Lee。均依 Pexels License 与本作道具、倒影等画面合成，并转为 WebP。',

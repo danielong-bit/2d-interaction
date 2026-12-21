@@ -33,7 +33,7 @@
    if(at){b.style.left=at[0]+'%';b.style.top=at[1]+'%';b.append(el('span','os-ring'),el('span','os-caption',label));}
    b.addEventListener('click',call);(at?plate:wrapper).append(b);return b;
   };
-  const note=el('aside','os-reading');note.hidden=true;note.append(el('b','',spec.readTitle),el('p','',spec.note));
+  const note=el('aside','os-reading');note.dataset.clue=spec.kind==='cushion'||action.physical==='counter'?'paper':'sight';note.hidden=true;note.append(el('b','',spec.readTitle),el('p','',spec.note));
   const stopRead=el('button','os-note-close','收起');stopRead.type='button';stopRead.onclick=()=>{state.read();paint();read.focus()};note.append(stopRead);
   wrapper.append(note,help);
   const exit=btn('os-exit','退回原处',onClose);

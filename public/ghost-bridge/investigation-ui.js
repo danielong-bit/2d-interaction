@@ -68,7 +68,7 @@
   const take=lock?hot(stage,lock.take,'tr-take',()=>{
    if(!cb.take())return;taken=true;status.textContent='已收下物品。';paint();read.focus();
   }):null;
-  const note=node('aside','os-reading');note.append(node('b','',trace.physicalNote.title),node('p','',trace.physicalNote.text));
+  const note=node('aside','os-reading');note.dataset.clue=root.LingfoClueStyle?.trace(trace.id)||'sight';note.append(node('b','',trace.physicalNote.title),node('p','',trace.physicalNote.text));
   const hide=button(note,'收起','os-note-close',()=>{reading=false;paint();read.focus()});world.append(note);
   let wheelBox;
   if(lock){

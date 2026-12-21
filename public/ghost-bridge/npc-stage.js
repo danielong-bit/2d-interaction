@@ -1,36 +1,48 @@
 (function(root){
  'use strict';
- const characters={
-  zhao:{x:50,y:0,name:'赵师傅',tint:'warm',height:116},
-  geng:{x:100,y:0,name:'老耿',tint:'cold',height:124},
-  doctor:{x:0,y:50,name:'孙大夫',tint:'warm',height:108},
-  shop:{x:50,y:50,name:'孙掌柜',tint:'warm',height:136},
-  shen:{x:100,y:50,name:'沈先生',tint:'cold',height:131},
-  jiang:{x:0,y:100,name:'老蒋',tint:'cold',height:126},
-  monk:{x:50,y:100,name:'智净',tint:'warm',height:132},
-  bride:{x:100,y:100,name:'红衣新娘',tint:'cold',height:124},
-  echo:{file:'wandering-effigy.webp',name:'纸衣里的声音',tint:'cold',height:117}
+ // Authored portraits from the current cast sheet. Roles keep a distinct face,
+ // costume and lighting direction, rather than inheriting the gatekeeper's face.
+ const roles={
+  zhao:['赵师傅','zhao','warm',118,.70,'settle'],
+  geng:['老耿','geng','rain',126,.24,'listen'],
+  doctor:['孙大夫','doctor','warm',111,.21,'still'],
+  shop:['孙掌柜','shop','red',138,.77,'settle'],
+  shen:['沈先生','shen','cold',130,.32,'listen'],
+  jiang:['老蒋','jiang','rain',130,.77,'drift'],
+  monk:['智净','monk','warm',134,.22,'still'],
+  bride:['南枝','bride','red',138,.78,'still'],
+  echo:['纸人','echo-paper-person','red',120,.22,'paper']
  };
+ const characters=Object.fromEntries(Object.entries(roles).map(([id,[name,asset,tint,height,light,beat]])=>[id,{id,name,src:'./art/cast/'+asset+'.webp',tint,height,light,beat}]));
  const table={zhao:'zhao',geng:'geng',doctor_talk:'doctor',paper_master:'shop',school_shen:'shen',boatman:'jiang',monk_conversation:'monk',bridge_bride:'bride',paper_npc_echo:'echo'};
- function spec(action){
-  const id=table[action?.id];
-  return id?{id,...characters[id]}:null;
+ const spec=a=>characters[table[a?.id]]||null;
+ const castFor=a=>spec(a)||characters[a?.portrait]||null;
+ function make(doc,tag,cls){const el=doc.createElement(tag);el.className=cls;return el}
+ function actor(asset,doc){
+  const shot=make(doc,'span','actor-shot');
+  shot.dataset.cast=asset.id;shot.dataset.tint=asset.tint;shot.dataset.beat=asset.beat;
+  shot.style.setProperty('--actor-key',asset.light*100+'%');
+  shot.style.setProperty('--actor-source','url("'+asset.src+'")');
+  const image=make(doc,'img','actor-image');image.alt='';image.decoding='async';image.src=asset.src;
+  const key=make(doc,'span','actor-key');const bounce=make(doc,'span','actor-bounce');
+  shot.append(image,key,bounce);return shot;
+ }
+ function frame(asset,doc){
+  const screen=make(doc,'div','cast-frame');screen.dataset.cast=asset.id;screen.dataset.tint=asset.tint;
+  screen.setAttribute('aria-hidden','true');
+  const depth=make(doc,'div','cast-depth');const glint=make(doc,'div','cast-glint');
+  screen.append(depth,actor(asset,doc),glint);
+  return screen;
  }
  function mount(button,asset,doc=button.ownerDocument){
-  const stage=doc.createElement('span');stage.className='npc-stage';
-  stage.dataset.cast=asset.id;stage.dataset.tint=asset.tint;stage.setAttribute('aria-hidden','true');
+  const stage=make(doc,'span','npc-stage');stage.dataset.cast=asset.id;stage.dataset.tint=asset.tint;stage.setAttribute('aria-hidden','true');
   button.classList.add('has-embodied');button.dataset.npc=asset.id;
   button.setAttribute('aria-label','与'+asset.name+'交谈');
   stage.style.setProperty('--npc-base',asset.height);
-  if(asset.file){const img=doc.createElement('img');img.alt='';img.src='./art/'+asset.file;img.className='npc-cutout';stage.append(img)}
-  else {
-   const deck=doc.createElement('i');deck.className='npc-atlas';
-   deck.style.backgroundPosition=asset.x+'% '+asset.y+'%';
-   stage.append(deck);
-  }
-  const tag=doc.createElement('span');tag.className='npc-tag';tag.textContent=asset.name+' · 交谈';
-  stage.append(tag);button.append(stage);
+  const tag=make(doc,'span','npc-tag');tag.textContent=asset.name+' · 交谈';
+  stage.append(actor(asset,doc),tag);button.append(stage);
   return stage;
  }
- root.LingfoNpcStage={spec,mount,characters};
-})(typeof globalThis==='object'?globalThis:this);
+ const keeperPhoto='./art/cast/keeper.webp';
+ root.LingfoNpcStage={spec,castFor,mount,frame,characters,keeperPhoto};
+})(globalThis);

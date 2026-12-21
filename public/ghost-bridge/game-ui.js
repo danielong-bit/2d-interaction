@@ -19,6 +19,11 @@
  const portraitIds=['lin','zhao','geng','doctor','shop','shen','jiang','monk','bride'];
  const imageCache=new Map(),safeFile=/^(?:\.\/)?[a-zA-Z0-9_\-/]+\.(?:webp|avif|png|jpg|jpeg|svg)$/i;
  let markers=[],exits=[],acts=[],roomId='',drag=null,tilt=0,flatX=0,flatY=0,frame=0,currentLook=0,roomSignature='',renderingEnding=false,focusBefore=null,fallback=false,overlay=null;
+ const clues=window.LingfoClueStyle;
+ let clueAnchor=null;
+ function placeClue(){
+  if(dialog.open&&dialog.dataset.clue==='sight')clues.place(dialog,markers.find(m=>m.id===clueAnchor)?.el);
+ }
  let toastTimer=0,stepTimer=0,popupRevision=0;
  let paintedPitch,paintWidth,paintHeight,arrivalTimeout;
  let zoom=1,zoomAim=1,zoomStart=1,zoomTime=0;
@@ -291,7 +296,7 @@
     }
    }
   }
-  light();
+  light();placeClue();
   window.LingfoRitual?.apparition?.({node:n,state:$state(),view,pan,yaw:heading(),tilt,w,h,zoom,flatX,flatY,imageFrame:camera()==='band'?bandFrame(n,w,h):null,iw:activeArt?.el.naturalWidth,ih:activeArt?.el.naturalHeight});
  }
  function make(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n}
@@ -609,7 +614,7 @@
   });
   filmPlayer?.focus();return true;
  }
- function panel(kicker,title,fill){
+ function panel(kicker,title,fill,{style="",anchor=null}={}){
   filmPlayer?.stop();filmPlayer=null;filmExit=null;brideScore=false;
   stopLook();access.open=false;
   dialog.classList.toggle('at-open',kicker==='灵佛镇 · 牌坊外'||kicker==='牌坊外 · 守末班车的人');
@@ -620,10 +625,11 @@
   const bag=kicker.startsWith('朱袋');
   dialog.classList.toggle('field-bag',bag);game.classList.toggle('packing',bag);
   if(!dialog.open)focusBefore=document.activeElement;
+  clueAnchor=anchor;dialog.dataset.clue=style;
   ++popupRevision;dialog.classList.remove('close-look','object-scene');
   dialog.classList.toggle('cutscene',kicker==='明灯传 · 结局'||kicker==='序幕 · 零点末班车');
   $('panelKicker').textContent=kicker||'';$('panelTitle').textContent=title||'调查';body.replaceChildren();
-  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;light();updateScore();
+  fill(body);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;body.scrollTop=0;light();placeClue();updateScore();
  }
  function openMessage(title,text){panel($room()?.title||'灵佛镇',title,parent=>{line(parent,text,'note');parent.append(btn('继续探索',()=>dialog.close()))})}
  function plate(parent,art,caption,onError){
@@ -701,14 +707,34 @@
   parent.append(row);
  }
  const castNames={zhao:'赵师傅',geng:'老耿',doctor:'孙大夫',shop:'孙掌柜',shen:'沈先生',jiang:'老蒋',monk:'智净',bride:'南枝',lin:'林小盏'};
+ function castRoom(frame){
+  const under=make('div','cast-room'),photo=make('img','cast-room-photo'),screen=make('canvas','cast-room-camera');
+  photo.alt='';photo.src=roomArt($room(),$state());
+  under.append(photo,screen);frame.prepend(under);
+  const room=$state().room;
+  const freeze=()=>{
+   if(!frame.isConnected||$state().room!==room||board.hidden||game.classList.contains('loading-view')||board.width<4)return;
+   const w=Math.min(1440,board.width);screen.width=w;screen.height=Math.round(w*board.height/board.width);
+   screen.getContext('2d')?.drawImage(board,0,0,screen.width,screen.height);
+   screen.dataset.ready='1';
+  };
+  if(!$room().flat){freeze();requestAnimationFrame(freeze)}
+  let air=camera()==='street'||(!$room()?.indoor&&['gate','shop_gate','bridge','street_north','pier','temple','grave'].includes(room));
+  if(air)frame.append(make('div','cast-air'));
+ }
  function visualNovel(parent,a,text){
-  const who=a.speaker||castNames[a.portrait]||(a.id==='paper_npc_echo'?'纸衣里的声音':a.title||a.label);
-  const cast=make('div','vn-cast'),lead=make('div','vn-person listening'),npc=make('div','vn-person speaking');
-  lead.append(portrait('lin','林小盏'));
-  if(a.id==='paper_npc_echo'){
-   const shade=make('img','vn-shade');shade.alt='旧纸衣的影子';shade.src='./art/wandering-effigy.webp';npc.append(shade);
-  }else npc.append(portrait(a.portrait,who));
-  cast.append(lead,npc);parent.append(cast);
+  const who=a.speaker||castNames[a.portrait]||(a.id.startsWith('debate_')?'殿中的声音':a.id==='paper_npc_echo'?'纸人':a.title||a.label);
+  const asset=npcs?.castFor(a);
+  if(asset){
+   const stage=npcs.frame(asset,document);
+   if(asset.id==='echo')stage.dataset.settled=String(!!$state().flags.paper_echo_reassured);
+   parent.append(stage);castRoom(stage);
+  }
+  else if(a.id.startsWith('debate_')){
+   const reaction=make('div','cast-frame cast-unseen');
+   reaction.dataset.cast='hall-voice';reaction.setAttribute('aria-hidden','true');
+   reaction.append(make('div','cast-depth'));parent.append(reaction);castRoom(reaction);
+  }
   const panel=make('section','vn-window'),name=make('strong','vn-name',who),line=make('p','vn-lines',text);
   line.setAttribute('aria-live','polite');panel.append(name,line);parent.append(panel);
   return panel;
@@ -717,7 +743,16 @@
   if(!a)return;overlay?.observe?.(a);
   if(a.ritual||a.kind==='ending'||a.kind==='puzzle')reaction(true,a.ritual?'惊觉':'辨认');
   const title=a.title||a.label||(a.kind==='talk'?'交谈':'查看近处');
-  panel(a.id==='prologue'?'序幕 · 零点末班车':a.kind==='talk'?'灵佛镇 · 交谈':a.puzzle?'证物 · 查验':$room()?.title||'灵佛镇',title,parent=>{
+  const presentation=clues.classify(a);
+  if(presentation==='sight'){
+   panel('原处 · 察看',title,parent=>{
+    closeupFromScene(parent,a,title);
+    line(parent,extra||valueText(a),'clue-copy');
+    parent.append(btn('收起',()=>dialog.close(),'mini secondary'));
+   },{style:presentation,anchor:a.id});
+   return;
+  }
+  panel(a.id==='prologue'?'序幕 · 零点末班车':a.kind==='talk'?'灵佛镇 · 交谈':a.puzzle?'证物 · 查验':presentation==='paper'?'紙本 · '+($room()?.title||'灵佛镇'):$room()?.title||'灵佛镇',title,parent=>{
    const artwork=a.art||(a.id==='prologue'?'close-early.webp':'');
    const rev=popupRevision,crop=()=>{if(dialog.open&&rev===popupRevision)closeupFromScene(parent,a,title)};
    const visual=a.kind==='talk'&&a.id!=='prologue';
@@ -727,10 +762,15 @@
      const fragment=make('div','at-ledger');
      fragment.append(make('small','','子時　　／　　許願簿'),make('strong','','代受　林氏'),make('span','','林　□□　　生辰已錄'),make('span','','林　□□　　生辰已錄'),make('span','','林 小 盏　　＿＿＿＿'));
      parent.append(fragment);
-    }else if(a.id!=='alley_lamp'||!a.puzzle){
+    }else if(!presentation&&(a.id!=='alley_lamp'||!a.puzzle)){
      if(artwork)plate(parent,artwork,title,crop);else closeupFromScene(parent,a,title);
     }
-    dialogue(parent,a,extra||valueText(a));
+    if(presentation==='paper'){
+     const leaf=make('div','clue-leaf');
+     line(leaf,extra||valueText(a),'clue-copy');
+     if(a.art&&(a.effect?.memory||a.id.startsWith('read_')))plate(leaf,a.art,title);
+     parent.append(leaf);
+    }else dialogue(parent,a,extra||valueText(a));
    }
    window.LingfoRitual?.decorate?.(parent,a);
    if(a.puzzle)puzzle(parent,a);
@@ -758,8 +798,8 @@
     content.append(btn(a.puzzle?'暂不解谜':'收起',()=>dialog.close(),'mini secondary'));
     if(a._f9Voice)content.append(btn('返回 F9 清单',()=>inspect(true),'mini secondary'));
    }
-  });
-  dialog.classList.toggle('close-look',a.kind!=='talk'&&a.kind!=='ending');
+  },{style:presentation,anchor:a.id});
+  dialog.classList.toggle('close-look',!presentation&&a.kind!=='talk'&&a.kind!=='ending');
  }
  function puzzle(parent,a){
   const q=a.puzzle,options=(q.options||[]).map(o=>typeof o==='string'?{id:o,label:o}:o),count=Math.max(1,Math.min(16,q.slots||q.count||(Array.isArray(q.answer)?q.answer.length:1)||1));

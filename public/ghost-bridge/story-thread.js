@@ -42,7 +42,7 @@
    object.onclick=turn;
    const openButton=btn(a.step,turn,'mini'),close=btn('回到现场',()=>dialog.close(),'mini secondary');
    p.append(openButton,close);show();
-  });
+  },{style:root.LingfoClueStyle.echo(a.id),anchor:a.id});
   return true;
  }
  root.LingfoStoryThread={phases,actions,thread,notes,open};

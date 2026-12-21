@@ -59,7 +59,7 @@
    const result=cb.command('read',{lamp,pose});if(!result?.ok){status.textContent=result?.message||'还看不清。';return}
    read=true;status.textContent=result.message;paint();dismiss.focus();
   });
-  const note=el('aside','os-reading');note.append(el('b','',o.note.title),el('p','',o.note.text));
+  const note=el('aside','os-reading');note.dataset.clue='paper';note.append(el('b','',o.note.title),el('p','',o.note.text));
   const dismiss=button(note,'收起','os-note-close',()=>{read=false;paint();inspect.focus()});world.append(note);
   const controls=el('div','pw-controls');world.append(controls);
   let grab,sweep,cycle,move,lever,unlock;

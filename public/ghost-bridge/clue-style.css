@@ -1,0 +1,101 @@
+/* Local evidence UI. Uses the same paper texture and scene art as the game. */
+:root {
+ --clue-ink:#352016;
+ --clue-paper:linear-gradient(112deg,#e0ceaa79,#92734e71),url('./art/paper-patina.svg');
+ --clue-glass:linear-gradient(155deg,#262425f5,#141317f5);
+}
+#panel[data-clue=paper] {
+ width:min(590px,calc(100vw - 28px));max-height:calc(100dvh - 24px);
+ border:1px solid #b89b6d;border-radius:2px;
+ background:#c7ad83;color:var(--clue-ink);box-shadow:0 22px 70px #000b;
+}
+#panel[data-clue=paper]::backdrop {background:#0f1015a3}
+#panel[data-clue=paper] .sheet {
+ background:var(--clue-paper) center/cover,#c7ad83;
+ color:var(--clue-ink);box-shadow:inset 0 0 46px #63442665;
+}
+#panel[data-clue] .sheet-head {align-items:flex-start}
+#panel[data-clue=paper] .sheet-head {
+ background:transparent;
+ border-bottom:1px solid #65462d5e;padding:18px clamp(15px,4vw,28px) 12px;
+}
+#panel[data-clue=paper] .sheet-head h2 {color:#352016;text-shadow:none;font-size:clamp(22px,4vw,29px)}
+#panel[data-clue=paper] .kicker {color:#6a2d24;letter-spacing:.11em}
+#panel[data-clue=paper] .close,
+#panel[data-clue=paper] .mini.secondary,
+#panel[data-clue=paper] .at-btn:not(.on-object) {
+ color:#622b20;background:#ddc39c6b;border:1px solid #85583d;
+}
+#panel[data-clue=paper] button:focus-visible {outline:2px solid #661d15;outline-offset:2px}
+#panel[data-clue=paper] .sheet-body {padding:14px clamp(15px,4vw,28px) 20px}
+#panel[data-clue=paper] .clue-leaf {
+ padding:3px 0 8px 14px;border-left:1px solid #8b5339a6;margin:2px 0 10px;
+}
+#panel[data-clue=paper] .clue-copy,
+#panel[data-clue=paper] .at-line,
+#panel[data-clue=paper] .story-line {
+ color:#352016;font:clamp(16px,2.7vw,19px)/1.8 var(--serif);white-space:pre-line;
+}
+#panel[data-clue=paper] .clue-copy {margin:0}
+#panel[data-clue=paper] .at-stop {
+ height:clamp(170px,29dvh,260px);box-shadow:inset 0 0 28px #14090cb9;
+}
+#panel[data-clue=paper] .at-line {padding:0;margin:10px 0}
+#panel[data-clue=paper] .at-choices {padding:0;justify-content:flex-start}
+#panel[data-clue=paper] .story-table {border-color:#7c5139}
+#panel[data-clue=paper] .plate img {max-height:32dvh;object-fit:contain}
+#panel[data-clue=sight] {
+ position:fixed;margin:0;inset:auto;left:var(--clue-left,50%);top:var(--clue-top,auto);
+ bottom:16px;transform:translateX(-50%);
+ width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+ border:1px solid #b2a28b8a;border-left:2px solid #c9b091;
+ border-radius:3px;background:transparent;color:#f1e8d8;box-shadow:0 12px 42px #000a;
+}
+#panel[data-clue=sight][style*="--clue-top"] {bottom:auto;transform:none}
+#panel[data-clue=sight]::backdrop {background:#10142118;backdrop-filter:none}
+#panel[data-clue=sight] .sheet {background:var(--clue-glass)}
+#panel[data-clue=sight] .sheet-head {padding:9px 12px;border-bottom:1px solid #b8a28546}
+#panel[data-clue=sight] .sheet-head h2 {color:#efe4cd;font-size:clamp(18px,3.5vw,22px)}
+#panel[data-clue=sight] .kicker {color:#d8b897;letter-spacing:.12em}
+#panel[data-clue=sight] .sheet-body {display:block;padding:9px 12px 11px}
+#panel[data-clue=sight] .clue-copy,#panel[data-clue=sight] .at-line {
+ margin:5px 0 10px;padding:0;font:16px/1.58 var(--serif);white-space:pre-line;color:#eee2d1;
+}
+#panel[data-clue=sight] .clue-copy {min-height:48px}
+#panel[data-clue=sight] .sheet-body>.plate {
+ float:right;width:29%;margin:2px 0 6px 10px;border:1px solid #baac994d;
+}
+#panel[data-clue=sight] .plate .detail-shot {width:100%;aspect-ratio:4/3;object-fit:cover}
+#panel[data-clue=sight] .plate figcaption {display:none}
+#panel[data-clue=sight] .mini,#panel[data-clue=sight] .at-btn {
+ min-height:40px;background:#211e1c;color:#eee1ca;border-color:#ad93776f;
+}
+#panel[data-clue=sight] .sheet-body>.mini {clear:both;display:block}
+#panel[data-clue=sight] .at-choices {justify-content:flex-start;padding:0;gap:5px}
+#panel[data-clue=sight] .at-table.tracks {
+ float:right;display:block;width:29%;height:auto;aspect-ratio:4/3;
+ margin:2px 0 4px 8px;border:1px solid #bfa38768;box-shadow:none;
+}
+#panel[data-clue=sight] .at-table.tracks canvas {width:100%;height:100%;object-fit:cover}
+#panel[data-clue=sight] .at-table.tracks .at-whisper {display:none}
+#panel[data-clue=sight] .at-choices {clear:both}
+#panel[data-clue=sight] .story-table {min-height:110px;height:17dvh}
+#panel .os-reading[data-clue=paper] {
+ background:var(--clue-paper) center/cover,#c7ad83;color:var(--clue-ink);
+ border-color:#b38e60;border-radius:2px;box-shadow:inset 0 0 22px #5a3c2b60,0 12px 40px #000b;
+}
+#panel .os-reading[data-clue=paper] :is(b,p) {color:#352016}
+#panel .os-reading[data-clue=paper] button {background:#e0c7a4;color:#682e22;border-color:#825232}
+#panel .os-reading[data-clue=sight] {
+ background:var(--clue-glass);color:#f2e7db;border-color:#b2a28b8a;border-left:2px solid #c9b091;border-radius:3px;
+}
+@media(max-width:680px) {
+ #panel[data-clue=sight] {bottom:max(16px,env(safe-area-inset-bottom));max-height:min(43dvh,360px)}
+}
+@media(max-height:510px) and (orientation:landscape) {
+ #panel[data-clue=paper].at-open .sheet-body {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+}
+
+@media(max-width:680px) {
+ #panel[data-clue=sight][style*="--clue-mobile-top"] {top:var(--clue-mobile-top);bottom:auto}
+}

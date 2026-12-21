@@ -1,0 +1,141 @@
+/* One composition for the conversation, not two floating character cards.
+   Cutouts share the location's graded backplate. Key and edge light are
+   clipped to the real pixel silhouette instead of drawing a rectangular glow. */
+.cast-frame {position:absolute;inset:0;pointer-events:none;isolation:isolate;overflow:hidden;--cast-hue:228,154,95}
+.cast-frame[data-tint=rain] {--cast-hue:110,151,167}
+.cast-frame[data-tint=cold] {--cast-hue:130,157,175}
+.cast-frame[data-tint=red] {--cast-hue:182,77,55}
+.cast-depth {
+ position:absolute;inset:0;
+ background:radial-gradient(ellipse at 61% 45%,transparent 18%,#11101372 68%,#0a080cce 100%),
+ linear-gradient(0deg,#08070ad9,transparent 60%);
+}
+.actor-shot {position:relative;display:block;isolation:isolate}
+.actor-image {display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+.actor-key,.actor-bounce {
+ position:absolute;inset:0;pointer-events:none;
+ mask-image:var(--actor-source);mask-size:contain;mask-repeat:no-repeat;mask-position:center bottom;
+}
+.actor-key {
+ background:radial-gradient(ellipse at var(--actor-key) 33%,rgba(var(--cast-hue),.25),transparent 66%),
+ linear-gradient(107deg,#13162126,transparent 53%,#0b101e32);mix-blend-mode:soft-light;
+}
+.actor-bounce {
+ background:radial-gradient(ellipse at var(--actor-key) 47%,rgba(var(--cast-hue),.22),transparent 37%);
+ mix-blend-mode:screen;opacity:.61;
+}
+.cast-frame>.actor-shot {
+ width:min(60vw,650px,84dvh);height:min(60vw,650px,84dvh);
+ position:absolute;bottom:12%;left:58%;transform:translateX(-50%);transform-origin:50% 87%;
+ mask-image:linear-gradient(#000 68%,#000d 83%,transparent 100%);
+}
+.cast-frame .actor-image {filter:saturate(.84) brightness(.88) contrast(1.07) drop-shadow(0 15px 23px #080608a0)}
+.cast-frame[data-tint=rain] .actor-image {filter:saturate(.78) brightness(.83) contrast(1.06)}
+.cast-frame[data-tint=red] .actor-image {filter:saturate(.78) brightness(.88) contrast(1.06)}
+.cast-frame[data-cast=echo]>.actor-shot {width:min(44vw,430px,76dvh);height:min(44vw,430px,76dvh);bottom:15%;left:54%}
+.cast-frame[data-cast=echo] .actor-image {filter:saturate(.49) brightness(.72) contrast(1.08)}
+.cast-glint {
+ position:absolute;inset:0;mix-blend-mode:screen;opacity:.56;
+ background:radial-gradient(ellipse at 81% 43%,rgba(var(--cast-hue),.115),transparent 56%);
+}
+.cast-unseen {--cast-hue:152,54,52}
+.cast-unseen .cast-depth {background:radial-gradient(ellipse at 53% 37%,#802f271e 6%,#09070bd1 78%)}
+#panel.gal-scene::backdrop {background:linear-gradient(#17132119,#0f0b113e 63%,#09070cbd);backdrop-filter:none}
+#panel.gal-scene .vn-window {z-index:2;background:linear-gradient(114deg,#251816f2,#1c1416fa 67%,#23141afa);border-top:1px solid #98674a}
+#panel.gal-scene .vn-name {background:#38201dfa;border-color:#98674a}
+#panel.gal-scene .vn-window .choices button {min-height:44px}
+#panel.gal-scene .vn-foot button {min-height:36px}
+.npc-stage[data-tint] {--cast-hue:183,125,79}
+.npc-stage[data-tint=rain],.npc-stage[data-tint=cold] {--cast-hue:100,139,163;filter:brightness(.79) saturate(.75)}
+.npc-stage[data-tint=red] {--cast-hue:176,74,49}
+.npc-stage>.actor-shot {
+ position:absolute;inset:0 -10%;mask-image:linear-gradient(#000 59%,#000c 78%,transparent 100%);
+}
+.npc-stage[data-cast=echo]>.actor-shot {mask-image:linear-gradient(#000 74%,transparent 100%)}
+.npc-stage::after {background:radial-gradient(ellipse,#0b0b105f,transparent 70%)}
+.at-keeper.keeper-photo-ready {background:#111418}
+.at-keeper.keeper-photo-ready::before {content:none}
+.at-keeper-photo {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 49%}
+@media(prefers-reduced-motion:no-preference) {
+ .cast-frame>.actor-shot {animation:actor-arrive .55s ease-out both,actor-still 9s 560ms ease-in-out infinite}
+ .cast-frame>.actor-shot[data-beat=listen] {animation:actor-arrive .55s ease-out both,actor-listen 10s 560ms ease-in-out infinite}
+ .cast-frame>.actor-shot[data-beat=drift] {animation:actor-arrive .55s ease-out both,actor-drift 8s 560ms ease-in-out infinite}
+ .cast-frame>.actor-shot[data-beat=settle] {animation:actor-arrive .55s ease-out both,actor-settle 9s 560ms ease-in-out infinite}
+ .cast-frame .actor-bounce {animation:lamp-pass 6.8s ease-in-out infinite alternate}
+ .npc-stage .actor-image {animation:room-presence 11s ease-in-out infinite;transform-origin:center bottom}
+ .at-keeper-photo {animation:gate-approach 8s ease-out both}
+}
+@keyframes actor-arrive {from {opacity:.54;transform:translateX(-48%) scale(.984)} to {opacity:1;transform:translateX(-50%)}}
+@keyframes actor-still {50% {transform:translateX(-50.12%) scale(1.004)}}
+@keyframes actor-listen {42%,65% {transform:translateX(-50.5%) rotate(-.32deg) scale(1.01)}}
+@keyframes actor-drift {48% {transform:translateX(-49.5%) rotate(.37deg)}}
+@keyframes actor-settle {36%,58% {transform:translateX(-50%) translateY(-.45%) scale(1.008)}}
+@keyframes room-presence {50% {transform:scaleY(1.008) translateX(.3%)}}
+@keyframes lamp-pass {0%,70% {opacity:.52} 44%,100% {opacity:.77}}
+@keyframes gate-approach {to {transform:scale(1.045)}}
+@media(max-width:640px) and (orientation:portrait) {
+ .cast-frame>.actor-shot {left:52%;bottom:24%;width:min(104vw,61dvh);height:min(104vw,61dvh)}
+ .cast-frame[data-cast=echo]>.actor-shot {left:52%;bottom:26%;width:min(79vw,57dvh);height:min(79vw,57dvh)}
+}
+@media(max-height:475px) and (orientation:landscape) {
+ .cast-frame>.actor-shot {left:58%;bottom:23%;width:71dvh;height:71dvh}
+}
+/* If the player skips the film, the gate actor is still Cheng Shen, not the
+   former paper-doll stand-in. Real silhouette from the approved third plate. */
+#game .markers [data-arrival=keeper] .at-figure {
+ width:clamp(118px,25dvh,254px);height:clamp(104px,20dvh,211px);
+}
+#game .markers [data-arrival=keeper] .at-figure::before {
+ background:url('./art/cast/keeper-cutout.webp') center bottom / contain no-repeat;
+ filter:saturate(.83) brightness(.82);
+ mask-image:linear-gradient(#000 72%,#000a 88%,transparent 100%);
+}
+#game .markers [data-arrival=keeper] .at-figure::after {display:none}
+.cast-room {position:absolute;inset:0;z-index:-1;background:#151821;overflow:hidden}
+.cast-room :is(.cast-room-camera,.cast-room-photo) {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.73) saturate(.82)}
+.cast-room-camera:not([data-ready]) {visibility:hidden}
+.cast-room-camera[data-ready] {object-fit:fill}
+.cast-air {position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.26;background:radial-gradient(ellipse at 7% 82%,#9ba9b84a,transparent 52%),radial-gradient(ellipse at 95% 69%,#afbac348,transparent 40%)}
+@media(prefers-reduced-motion:no-preference){.cast-air {animation:cast-haze 14s ease-in-out infinite alternate}}
+@keyframes cast-haze {50% {transform:translateX(2%);opacity:.42}}
+/* Umbrella art can overhang the latch, but the separate interaction rings
+   must remain clickable; only the keeper's actual marker owns a hit area. */
+#game .markers [data-arrival=keeper] .at-figure {pointer-events:none}
+/* Paper effigy at the bench: the tabletop hides the stand and legs. */
+.cast-frame[data-cast=echo] {--cast-hue:181,110,64}
+.cast-frame[data-cast=echo]>.actor-shot {
+ left:61%;top:6%;bottom:auto;width:min(56vw,640px);height:min(96dvh,760px);
+ transform-origin:51% 52%;
+ mask-image:linear-gradient(#000 68%,#000c 79%,transparent 92%);
+}
+.cast-frame[data-cast=echo] .actor-image {
+ filter:brightness(.85) saturate(.72) contrast(1.18) drop-shadow(12px 22px 15px #121019bc);
+}
+.cast-frame[data-cast=echo] .actor-key {
+ background:radial-gradient(ellipse at 37% 22%,#eecba670,transparent 41%),
+ linear-gradient(93deg,#e3a25c40 18%,transparent 43%,#151d3f8c 73%);
+ mix-blend-mode:soft-light;
+}
+.cast-frame[data-cast=echo] .actor-bounce {
+ background:radial-gradient(ellipse at 35% 27%,rgba(var(--cast-hue),.22),transparent 26%);
+ opacity:.41;
+}
+.cast-frame[data-cast=echo] .cast-depth {
+ background:radial-gradient(ellipse at 56% 29%,transparent 17%,#100a1064 92%),
+ linear-gradient(90deg,#1d0a0e36,transparent 21%,transparent 72%,#090b15be);
+}
+.cast-frame[data-cast=echo] .cast-depth::after {
+ content:'';position:absolute;left:52%;top:55%;width:36%;height:37%;transform:skewX(-24deg) rotate(-9deg);
+ background:radial-gradient(ellipse,#0c0a10a4,transparent 72%);
+}
+@media(prefers-reduced-motion:no-preference){
+ .cast-frame[data-cast=echo]>.actor-shot[data-beat=paper] {animation:actor-arrive .55s ease-out both,paper-pivot 8.4s .58s ease-in-out infinite}
+ .cast-frame[data-cast=echo][data-settled=true]>.actor-shot[data-beat=paper] {animation:actor-arrive .55s ease-out both}
+}
+@keyframes paper-pivot {31%,59% {transform:translateX(-50%) rotate(-.48deg)} 45% {transform:translateX(-49.7%) rotate(.22deg)}}
+@media(max-width:640px) and (orientation:portrait){
+ .cast-frame[data-cast=echo]>.actor-shot {left:56%;top:13%;width:min(92vw,470px);height:min(76dvh,660px)}
+}
+@media(max-height:475px) and (orientation:landscape){
+ .cast-frame[data-cast=echo]>.actor-shot {top:5%;height:117dvh}
+}
